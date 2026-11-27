@@ -1,9 +1,10 @@
-/** BabyTrack brand colors and semantic roles shared by every screen. */
+/** BabyTrack design tokens: the code twin of the Figma "BabyTrack — Design System" file. */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
+/** The approved brand colours (Phase 1). Screens use `Colors` instead; the splash animation uses these directly. */
 export const Palette = {
   cream: '#FFEEDA',
   primary: '#D53D14',
@@ -15,30 +16,63 @@ export const Palette = {
   mutedBrown: '#94563B',
 } as const;
 
-const warmTheme = {
-  text: Palette.darkBrown,
-  textSecondary: Palette.mutedBrown,
-  background: Palette.cream,
-  backgroundElement: Palette.warmWhite,
-  backgroundSelected: Palette.peach,
-  card: Palette.peach,
-  primary: Palette.primary,
-  accent: Palette.accent,
-  white: Palette.white,
+/** Semantic colours. Same keys in light and dark, so a screen never checks the appearance itself. */
+export const Colors = {
+  light: {
+    canvas: Palette.cream,
+    card: Palette.warmWhite,
+    selected: Palette.peach,
+    sheet: Palette.warmWhite,
+    text: Palette.darkBrown,
+    textSecondary: Palette.mutedBrown,
+    textOnPrimary: Palette.white,
+    link: '#B5340F',
+    primary: Palette.primary,
+    primaryPressed: '#B5340F',
+    accent: Palette.accent,
+    border: '#E8C9A8',
+    borderStrong: Palette.mutedBrown,
+    feed: '#D53D14',
+    diaper: '#1F8478',
+    sleep: '#5A57B0',
+    pump: '#B0447F',
+    growth: '#5A7A24',
+    health: '#2D6BAA',
+    milestone: '#9A6A0C',
+  },
+  dark: {
+    canvas: '#1C1411',
+    card: '#2A1E19',
+    selected: '#3A2A22',
+    sheet: '#3A2A22',
+    text: '#FBE9D7',
+    textSecondary: '#D2AE98',
+    textOnPrimary: '#2A1206',
+    link: '#FF8E66',
+    primary: '#FF7A4D',
+    primaryPressed: '#FF8E66',
+    accent: '#FFA53A',
+    border: '#4A372D',
+    borderStrong: '#D2AE98',
+    feed: '#FF7A4D',
+    diaper: '#4FC1B5',
+    sleep: '#A3A0F2',
+    pump: '#EE95C6',
+    growth: '#A9C96C',
+    health: '#82B6EC',
+    milestone: '#E8B24C',
+  },
 } as const;
 
-// Keep the warm brand palette readable in either device appearance.
-export const Colors = { light: warmTheme, dark: warmTheme } as const;
-
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeColor = keyof typeof Colors.light;
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
+    /** iOS `UIFontDescriptorSystemDesignDefault` (SF Pro) */
     sans: 'system-ui',
     /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
+    /** iOS `UIFontDescriptorSystemDesignRounded` (SF Pro Rounded) */
     rounded: 'ui-rounded',
     /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: 'ui-monospace',
@@ -57,15 +91,29 @@ export const Fonts = Platform.select({
   },
 });
 
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+/** Text styles from Phase 3. Rounded for titles, numbers and buttons; SF Pro for reading. */
+export const Type = {
+  timer: { fontFamily: Fonts.rounded, fontWeight: '700', fontSize: 56, lineHeight: 60 },
+  titleLarge: { fontFamily: Fonts.rounded, fontWeight: '700', fontSize: 34, lineHeight: 41 },
+  title1: { fontFamily: Fonts.rounded, fontWeight: '700', fontSize: 28, lineHeight: 34 },
+  title2: { fontFamily: Fonts.rounded, fontWeight: '600', fontSize: 22, lineHeight: 28 },
+  title3: { fontFamily: Fonts.rounded, fontWeight: '600', fontSize: 20, lineHeight: 25 },
+  headline: { fontFamily: Fonts.sans, fontWeight: '600', fontSize: 17, lineHeight: 22 },
+  body: { fontFamily: Fonts.sans, fontWeight: '400', fontSize: 17, lineHeight: 22 },
+  callout: { fontFamily: Fonts.sans, fontWeight: '400', fontSize: 16, lineHeight: 21 },
+  subhead: { fontFamily: Fonts.sans, fontWeight: '400', fontSize: 15, lineHeight: 20 },
+  footnote: { fontFamily: Fonts.sans, fontWeight: '400', fontSize: 13, lineHeight: 18 },
+  caption: { fontFamily: Fonts.sans, fontWeight: '400', fontSize: 12, lineHeight: 16 },
+  button: { fontFamily: Fonts.rounded, fontWeight: '600', fontSize: 17, lineHeight: 22 },
+  quickLog: { fontFamily: Fonts.rounded, fontWeight: '600', fontSize: 15, lineHeight: 20 },
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export type TypeStyle = keyof typeof Type;
+
+/** 4-point spacing; the key is the value, e.g. Spacing[16]. */
+export const Spacing = { 4: 4, 8: 8, 12: 12, 16: 16, 20: 20, 24: 24, 32: 32, 40: 40, 48: 48, 64: 64 } as const;
+
+export const Radius = { sm: 8, md: 12, lg: 16, xl: 24, full: 999 } as const;
+
+/** Minimum sizes. Nothing tappable is smaller than touchMin (Apple's 44 pt). */
+export const Size = { touchMin: 44, input: 48, button: 52, quickLog: 120 } as const;
