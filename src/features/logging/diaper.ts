@@ -1,8 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { ensureHousehold } from '@/db/repositories/children';
-import { deleteEntry, newSyncFields, saveEntry } from '@/db/repositories/entries';
+import { deleteEntry, saveEntry } from '@/db/repositories/entries';
 import type { Child, EpochMs, Id } from '@/db/types';
+import { entryBase } from '@/features/logging/entry-base';
 
 export type DiaperKind = 'wet' | 'dirty' | 'both' | 'dry';
 
@@ -13,20 +14,12 @@ export const DIAPER_KINDS: { kind: DiaperKind; label: string }[] = [
   { kind: 'dry', label: 'Dry' },
 ];
 
-export const diaperLabel = (kind: string) => DIAPER_KINDS.find((d) => d.kind === kind)?.label ?? kind;
-
 /** A diaper change is a moment, so it starts and ends at the same time. */
 export function buildDiaperEntry(args: { child: Child; memberId: Id; kind: DiaperKind; at: EpochMs; note: string }) {
   const { child, memberId, kind, at, note } = args;
   return {
-    ...newSyncFields(child.householdId, memberId),
+    ...entryBase({ child, memberId, startedAt: at, endedAt: at, note }),
     type: 'diaper' as const,
-    childId: child.id,
-    startedAt: at,
-    endedAt: at,
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    note: note.trim() || null,
-    createdBy: memberId,
     details: { kind, colour: null, consistency: null },
   };
 }

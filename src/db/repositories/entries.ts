@@ -116,11 +116,12 @@ export async function listEntries(
   return rows.map(rowToEntry);
 }
 
-/** The latest entry of one type, e.g. the dashboard's "last diaper". */
-export async function lastEntry(db: SQLiteDatabase, childId: Id, type: EntryType): Promise<Entry | null> {
+/** The latest entry of some types, e.g. the dashboard's "last diaper" or "last feed" (breast or bottle). */
+export async function lastEntry(db: SQLiteDatabase, childId: Id, types: readonly EntryType[]): Promise<Entry | null> {
   const row = await db.getFirstAsync<EntryRow>(
-    'SELECT * FROM entries WHERE child_id = ? AND type = ? AND deleted_at IS NULL ORDER BY started_at DESC LIMIT 1',
-    [childId, type],
+    `SELECT * FROM entries WHERE child_id = ? AND type IN (${types.map(() => '?').join(', ')}) AND deleted_at IS NULL
+     ORDER BY started_at DESC LIMIT 1`,
+    [childId, ...types],
   );
   return row ? rowToEntry(row) : null;
 }
