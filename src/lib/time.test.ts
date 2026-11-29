@@ -1,4 +1,4 @@
-import { ageLabel, fromDateKey, monthsOld, toDateKey } from '@/lib/time';
+import { ageLabel, agoLabel, fromDateKey, monthsOld, toDateKey } from '@/lib/time';
 
 test.each([
   ['2026-11-29', 'Born today'],
@@ -30,4 +30,17 @@ test('corrected age is hidden before the due date and when the due date is not l
 
 test('date keys round-trip through a picker date', () => {
   expect(toDateKey(fromDateKey('2026-03-29'))).toBe('2026-03-29');
+});
+
+test.each([
+  [0, 'Just now'],
+  [59_000, 'Just now'],
+  [45 * 60_000, '45m ago'],
+  [65 * 60_000, '1h 05m ago'],
+  [160 * 60_000, '2h 40m ago'],
+  [27 * 3_600_000, '1d 3h ago'],
+  [-5 * 60_000, 'Just now'], // a clock set back never shows a negative age
+])('%i ms before now reads "%s"', (ago, label) => {
+  const now = Date.UTC(2026, 10, 29, 12);
+  expect(agoLabel(now - ago, now)).toBe(label);
 });

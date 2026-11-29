@@ -5,3 +5,9 @@ import { useLiveQuery } from '@/db/use-live-query';
 export function useChildren() {
   return useLiveQuery('children', listChildren);
 }
+
+/** The child that Today and log sheets act on. */
+export function useSelectedChild() {
+  // shortcut: always the first child; the child switcher (backlog item 18) stores the real choice.
+  return useChildren()?.[0];
+}

@@ -54,3 +54,20 @@ export function monthsOld(birthDate: string, today: string): number {
   const to = parts(today);
   return (to.y - from.y) * 12 + (to.m - from.m) - (to.d < from.d ? 1 : 0);
 }
+
+/** How long ago a moment was, for status cards: "Just now", "45m ago", "2h 05m ago", "1d 3h ago". */
+export function agoLabel(thenMs: number, nowMs: number): string {
+  const mins = Math.max(0, Math.floor((nowMs - thenMs) / 60_000));
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ${String(mins % 60).padStart(2, '0')}m ago`;
+  return `${Math.floor(hours / 24)}d ${hours % 24}h ago`;
+}
+
+/** A logged moment in the phone's zone: "14:05" today, otherwise with the date. */
+export function momentLabel(ms: number, nowMs: number): string {
+  const date = new Date(ms);
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return toDateKey(date) === toDateKey(new Date(nowMs)) ? time : `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`;
+}

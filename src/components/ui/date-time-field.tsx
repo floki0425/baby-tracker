@@ -1,0 +1,72 @@
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Size, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTheme } from '@/hooks/use-theme';
+
+type Props = { label: string; value: Date; onChange: (date: Date) => void; maximumDate?: Date };
+
+/** A moment chosen with the system picker: one compact control on iOS, date then time dialogs on Android. */
+export function DateTimeField({ label, value, onChange, maximumDate }: Props) {
+  const theme = useTheme();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const [open, setOpen] = useState<'date' | 'time' | null>(null);
+
+  if (Platform.OS === 'ios') {
+    return (
+      <View style={styles.row}>
+        <ThemedText type="body">{label}</ThemedText>
+        <DateTimePicker
+          value={value}
+          mode="datetime"
+          display="compact"
+          maximumDate={maximumDate}
+          accentColor={theme.primary}
+          themeVariant={scheme}
+          onValueChange={(_, picked) => onChange(picked)}
+        />
+      </View>
+    );
+  }
+
+  const button = (mode: 'date' | 'time', text: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label} ${mode}, ${text}`}
+      onPress={() => setOpen(mode)}
+      style={[styles.android, { backgroundColor: theme.selected }]}>
+      <ThemedText type="body">{text}</ThemedText>
+    </Pressable>
+  );
+
+  return (
+    <View style={styles.row}>
+      <ThemedText type="body">{label}</ThemedText>
+      <View style={styles.buttons}>
+        {button('date', value.toLocaleDateString())}
+        {button('time', value.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}
+      </View>
+      {open && (
+        <DateTimePicker
+          value={value}
+          mode={open}
+          maximumDate={maximumDate}
+          onValueChange={(_, picked) => {
+            setOpen(null);
+            onChange(picked);
+          }}
+          onDismiss={() => setOpen(null)}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { minHeight: Size.input, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  buttons: { flexDirection: 'row', gap: Spacing[8] },
+  android: { minHeight: Size.touchMin, justifyContent: 'center', paddingHorizontal: Spacing[12], borderRadius: Radius.sm },
+});
