@@ -1,0 +1,79 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+
+import { ThemedText } from '@/components/themed-text';
+import { Radius, Size, Spacing } from '@/constants/theme';
+import type { Entry } from '@/db/types';
+import { entryDetail, entryTitle, TRACKER } from '@/features/timeline/describe';
+import { useTheme } from '@/hooks/use-theme';
+
+const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+/** Time ("02:14", or "02:14–02:41" when timed), tracker badge, title, key detail; swipe left to delete. */
+export function TimelineRow({ entry, onDelete }: { entry: Entry; onDelete: (entry: Entry) => void }) {
+  const theme = useTheme();
+  const timed = entry.endedAt !== entry.startedAt;
+  const time = timed && entry.endedAt ? `${clock(entry.startedAt)}–${clock(entry.endedAt)}` : clock(entry.startedAt);
+  const title = entryTitle(entry);
+  const detail = entryDetail(entry);
+
+  return (
+    <ReanimatedSwipeable
+      friction={2}
+      rightThreshold={40}
+      renderRightActions={(_progress, _translation, swipeable) => (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Delete ${title}`}
+          onPress={() => {
+            swipeable.close();
+            onDelete(entry);
+          }}
+          style={[styles.delete, { backgroundColor: theme.primary }]}>
+          <ThemedText type="headline" themeColor="textOnPrimary">
+            Delete
+          </ThemedText>
+        </Pressable>
+      )}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${detail}, ${time}${entry.note ? ', has a note' : ''}. Open`}
+        accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
+        onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete(entry)}
+        onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
+        style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.selected : theme.canvas }]}>
+        <ThemedText type="subhead" themeColor="textSecondary" style={styles.time}>
+          {time}
+        </ThemedText>
+        <View style={[styles.badge, { backgroundColor: theme[TRACKER[entry.type]] }]} />
+        <View style={styles.text}>
+          <ThemedText type="headline">{title}</ThemedText>
+          <ThemedText type="subhead" themeColor="textSecondary">
+            {detail}
+          </ThemedText>
+        </View>
+        {entry.note && (
+          <ThemedText type="caption" themeColor="textSecondary">
+            Note
+          </ThemedText>
+        )}
+      </Pressable>
+    </ReanimatedSwipeable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    minHeight: Size.input + Spacing[12],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing[12],
+    paddingHorizontal: Spacing[16],
+    paddingVertical: Spacing[8],
+  },
+  time: { width: 96 },
+  badge: { width: 28, height: 28, borderRadius: Radius.sm },
+  text: { flex: 1 },
+  delete: { width: 96, alignItems: 'center', justifyContent: 'center' },
+});

@@ -1,10 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { Chip } from '@/components/ui/chip';
 import { DateTimeField } from '@/components/ui/date-time-field';
-import { Radius, Size, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useNow } from '@/hooks/use-now';
-import { useTheme } from '@/hooks/use-theme';
 import { momentLabel } from '@/lib/time';
 
 /** null means "Now": the moment of saving, not of opening the sheet. */
@@ -19,22 +18,6 @@ const OFFSETS = [
   { label: '30m ago', min: 30 },
   { label: '1h ago', min: 60 },
 ];
-
-function Chip({ label, selected, onPress, a11y }: { label: string; selected: boolean; onPress: () => void; a11y?: string }) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={a11y ?? label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[styles.chip, { backgroundColor: selected ? theme.primary : theme.selected }]}>
-      <ThemedText type="subhead" themeColor={selected ? 'textOnPrimary' : 'text'}>
-        {label}
-      </ThemedText>
-    </Pressable>
-  );
-}
 
 /** The sheet header's time chip: reads "Now"; tapping shows quick offsets and a full picker (UX plan, Time adjust). */
 export function TimeChip({ value, open, onToggle }: { value: LogTime; open: boolean; onToggle: () => void }) {
@@ -65,7 +48,6 @@ export function TimeChoices({ value, onChange }: { value: LogTime; onChange: (t:
 }
 
 const styles = StyleSheet.create({
-  chip: { minHeight: Size.touchMin, justifyContent: 'center', paddingHorizontal: Spacing[12], borderRadius: Radius.full },
   choices: { gap: Spacing[8] },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
 });

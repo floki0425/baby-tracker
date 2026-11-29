@@ -88,11 +88,30 @@ export async function deleteEntry(db: SQLiteDatabase, id: Id, memberId: Id) {
   ]);
 }
 
-/** A child's entries, newest first. */
-export async function listEntries(db: SQLiteDatabase, childId: Id, limit = 200): Promise<Entry[]> {
+/** Undoes deleteEntry; the row comes back exactly as it was. */
+export async function restoreEntry(db: SQLiteDatabase, id: Id, memberId: Id) {
+  await db.runAsync('UPDATE entries SET deleted_at = NULL, updated_at = ?, updated_by = ?, dirty = 1 WHERE id = ?', [
+    Date.now(),
+    memberId,
+    id,
+  ]);
+}
+
+export async function getEntry(db: SQLiteDatabase, id: Id): Promise<Entry | null> {
+  const row = await db.getFirstAsync<EntryRow>('SELECT * FROM entries WHERE id = ? AND deleted_at IS NULL', [id]);
+  return row ? rowToEntry(row) : null;
+}
+
+/** A child's entries, newest first, optionally only some types (the timeline filter). */
+export async function listEntries(
+  db: SQLiteDatabase,
+  childId: Id,
+  { limit = 200, types = null }: { limit?: number; types?: readonly EntryType[] | null } = {},
+): Promise<Entry[]> {
+  const typeClause = types ? ` AND type IN (${types.map(() => '?').join(', ')})` : '';
   const rows = await db.getAllAsync<EntryRow>(
-    'SELECT * FROM entries WHERE child_id = ? AND deleted_at IS NULL ORDER BY started_at DESC LIMIT ?',
-    [childId, limit],
+    `SELECT * FROM entries WHERE child_id = ? AND deleted_at IS NULL${typeClause} ORDER BY started_at DESC LIMIT ?`,
+    [childId, ...(types ?? []), limit],
   );
   return rows.map(rowToEntry);
 }

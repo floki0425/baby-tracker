@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { UndoToastProvider } from '@/components/undo-toast';
@@ -8,6 +9,8 @@ import { DatabaseProvider } from '@/db/client';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 SplashScreen.preventAutoHideAsync();
+
+const SHEET = { presentation: 'formSheet', sheetGrabberVisible: true, sheetCornerRadius: Radius.xl } as const;
 
 export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -26,21 +29,21 @@ export default function RootLayout() {
   };
 
   return (
-    <ThemeProvider value={navigationTheme}>
-      <AnimatedSplashOverlay />
-      <DatabaseProvider>
-        <UndoToastProvider>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="add-child" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="child/[id]" options={{ presentation: 'modal' }} />
-            <Stack.Screen
-              name="log/diaper"
-              options={{ presentation: 'formSheet', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true, sheetCornerRadius: Radius.xl }}
-            />
-          </Stack>
-        </UndoToastProvider>
-      </DatabaseProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider value={navigationTheme}>
+        <AnimatedSplashOverlay />
+        <DatabaseProvider>
+          <UndoToastProvider>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="add-child" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="child/[id]" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="log/diaper" options={{ ...SHEET, sheetAllowedDetents: [0.5, 1] }} />
+              <Stack.Screen name="entry/[id]" options={{ ...SHEET, sheetAllowedDetents: [0.7, 1] }} />
+            </Stack>
+          </UndoToastProvider>
+        </DatabaseProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
