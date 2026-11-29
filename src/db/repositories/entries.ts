@@ -1,0 +1,116 @@
+import { randomUUID } from 'expo-crypto';
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+import type { Entry, EntryType, Id, SyncFields } from '@/db/types';
+
+/** One row of the entries table as SQLite returns it. */
+export interface EntryRow {
+  id: string;
+  household_id: string;
+  child_id: string;
+  type: string;
+  started_at: number;
+  ended_at: number | null;
+  time_zone: string;
+  details: string;
+  note: string | null;
+  created_by: string;
+  updated_at: number;
+  updated_by: string;
+  deleted_at: number | null;
+}
+
+export function rowToEntry(row: EntryRow): Entry {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    childId: row.child_id,
+    type: row.type,
+    startedAt: row.started_at,
+    endedAt: row.ended_at,
+    timeZone: row.time_zone,
+    details: JSON.parse(row.details),
+    note: row.note,
+    createdBy: row.created_by,
+    updatedAt: row.updated_at,
+    updatedBy: row.updated_by,
+    deletedAt: row.deleted_at,
+  } as Entry; // the type column decides the details shape; only this module writes it
+}
+
+export function entryToRow(entry: Entry): EntryRow {
+  return {
+    id: entry.id,
+    household_id: entry.householdId,
+    child_id: entry.childId,
+    type: entry.type,
+    started_at: entry.startedAt,
+    ended_at: entry.endedAt,
+    time_zone: entry.timeZone,
+    details: JSON.stringify(entry.details),
+    note: entry.note,
+    created_by: entry.createdBy,
+    updated_at: entry.updatedAt,
+    updated_by: entry.updatedBy,
+    deleted_at: entry.deletedAt,
+  };
+}
+
+/** Fields every new row starts with: its final ID is made here, on the phone. */
+export function newSyncFields(householdId: Id, memberId: Id): SyncFields {
+  return { id: randomUUID(), householdId, updatedAt: Date.now(), updatedBy: memberId, deletedAt: null };
+}
+
+const COLUMNS: (keyof EntryRow)[] = [
+  'id', 'household_id', 'child_id', 'type', 'started_at', 'ended_at', 'time_zone',
+  'details', 'note', 'created_by', 'updated_at', 'updated_by', 'deleted_at',
+];
+
+/** Inserts or updates an entry, stamps the edit time and marks it for sync. */
+export async function saveEntry(db: SQLiteDatabase, entry: Entry, memberId: Id) {
+  const row = entryToRow({ ...entry, updatedAt: Date.now(), updatedBy: memberId });
+  await db.runAsync(
+    `INSERT INTO entries (${COLUMNS.join(', ')}, dirty) VALUES (${COLUMNS.map(() => '?').join(', ')}, 1)
+     ON CONFLICT(id) DO UPDATE SET ${COLUMNS.filter((c) => c !== 'id')
+       .map((c) => `${c} = excluded.${c}`)
+       .join(', ')}, dirty = 1`,
+    COLUMNS.map((c) => row[c]),
+  );
+}
+
+/** Soft delete: the row stays so the delete can sync; undo is saveEntry with deletedAt null. */
+export async function deleteEntry(db: SQLiteDatabase, id: Id, memberId: Id) {
+  await db.runAsync('UPDATE entries SET deleted_at = ?, updated_at = ?, updated_by = ?, dirty = 1 WHERE id = ?', [
+    Date.now(),
+    Date.now(),
+    memberId,
+    id,
+  ]);
+}
+
+/** A child's entries, newest first. */
+export async function listEntries(db: SQLiteDatabase, childId: Id, limit = 200): Promise<Entry[]> {
+  const rows = await db.getAllAsync<EntryRow>(
+    'SELECT * FROM entries WHERE child_id = ? AND deleted_at IS NULL ORDER BY started_at DESC LIMIT ?',
+    [childId, limit],
+  );
+  return rows.map(rowToEntry);
+}
+
+/** The latest entry of one type, e.g. the dashboard's "last diaper". */
+export async function lastEntry(db: SQLiteDatabase, childId: Id, type: EntryType): Promise<Entry | null> {
+  const row = await db.getFirstAsync<EntryRow>(
+    'SELECT * FROM entries WHERE child_id = ? AND type = ? AND deleted_at IS NULL ORDER BY started_at DESC LIMIT 1',
+    [childId, type],
+  );
+  return row ? rowToEntry(row) : null;
+}
+
+/** The timer still running for this child and type, if any (uses the entries_running index). */
+export async function runningEntry(db: SQLiteDatabase, childId: Id, type: EntryType): Promise<Entry | null> {
+  const row = await db.getFirstAsync<EntryRow>(
+    'SELECT * FROM entries WHERE child_id = ? AND type = ? AND ended_at IS NULL AND deleted_at IS NULL LIMIT 1',
+    [childId, type],
+  );
+  return row ? rowToEntry(row) : null;
+}

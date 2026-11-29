@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { Colors } from '@/constants/theme';
+import { DatabaseProvider } from '@/db/client';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 SplashScreen.preventAutoHideAsync();
@@ -27,7 +28,9 @@ export default function TabLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <AnimatedSplashOverlay />
-      <AppTabs />
+      <DatabaseProvider>
+        <AppTabs />
+      </DatabaseProvider>
     </ThemeProvider>
   );
 }
