@@ -54,9 +54,6 @@ export function pastFeedSegments(startedAt: EpochMs, leftMin: number, rightMin: 
   return segments;
 }
 
-/** Under 10 seconds asks first, to catch a mistaken tap (UX plan, timer edge cases). */
-export const isSuspiciouslyShort = (segments: Segment[], now: EpochMs) => elapsedMs(segments, now) < 10_000;
-
 /** "12:05" or "1:02:09": the big clock on the active timer screen. */
 export function clockLabel(ms: number): string {
   const total = Math.floor(ms / 1000);

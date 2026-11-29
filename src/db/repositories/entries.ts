@@ -134,3 +134,12 @@ export async function runningEntry(db: SQLiteDatabase, childId: Id, type: EntryT
   );
   return row ? rowToEntry(row) : null;
 }
+
+/** Every timer still running for this child, oldest first. */
+export async function runningEntries(db: SQLiteDatabase, childId: Id): Promise<Entry[]> {
+  const rows = await db.getAllAsync<EntryRow>(
+    'SELECT * FROM entries WHERE child_id = ? AND ended_at IS NULL AND deleted_at IS NULL ORDER BY started_at',
+    [childId],
+  );
+  return rows.map(rowToEntry);
+}

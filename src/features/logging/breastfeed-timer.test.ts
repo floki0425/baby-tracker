@@ -3,7 +3,6 @@ import {
   currentSide,
   elapsedMs,
   isPaused,
-  isSuspiciouslyShort,
   pastFeedSegments,
   pause,
   resume,
@@ -48,11 +47,6 @@ test('a past feed lays left then right back to back from the start', () => {
     { side: 'right', startedAt: min(10), endedAt: min(15) },
   ]);
   expect(pastFeedSegments(0, 0, 7)).toEqual([{ side: 'right', startedAt: 0, endedAt: min(7) }]);
-});
-
-test('feeds under 10 seconds are flagged as possible mistakes', () => {
-  expect(isSuspiciouslyShort(startSegments('left', 0), 6_000)).toBe(true);
-  expect(isSuspiciouslyShort(startSegments('left', 0), 10_000)).toBe(false);
 });
 
 test('the big clock reads minutes and seconds, adding hours past one hour', () => {

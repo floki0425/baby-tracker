@@ -12,18 +12,10 @@ import { Spacing, Type } from '@/constants/theme';
 import { getEntry } from '@/db/repositories/entries';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useSelectedChild } from '@/features/children/use-children';
-import { asBreastfeed, discardFeed, updateSegments, type Breastfeed } from '@/features/logging/breastfeed';
-import {
-  clockLabel,
-  currentSide,
-  elapsedMs,
-  isPaused,
-  pause,
-  resume,
-  sideMs,
-  switchSide,
-} from '@/features/logging/breastfeed-timer';
-import { useStopFeed } from '@/features/logging/use-stop-feed';
+import { updateSegments, type Breastfeed } from '@/features/logging/breastfeed';
+import { clockLabel, currentSide, isPaused, pause, resume, sideMs, switchSide } from '@/features/logging/breastfeed-timer';
+import { asTimer, discardTimer, timerElapsed, timerNoun, type Timer } from '@/features/logging/timers';
+import { useStopTimer } from '@/features/logging/use-stop-timer';
 import { durationLabel } from '@/features/timeline/describe';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,40 +24,35 @@ import { useTheme } from '@/hooks/use-theme';
 export default function TimerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
-  const feed = asBreastfeed(useLiveQuery('entries', useCallback((db: SQLiteDatabase) => getEntry(db, id), [id])));
+  const entry = useLiveQuery('entries', useCallback((db: SQLiteDatabase) => getEntry(db, id), [id]));
+  const timer = asTimer(entry);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]}>
-      {feed && feed.endedAt === null ? (
-        <RunningFeed feed={feed} />
-      ) : (
+      {timer ? (
+        <RunningTimer timer={timer} />
+      ) : entry !== undefined ? (
         <View style={styles.ended}>
-          <ThemedText type="title2">This feed has ended</ThemedText>
+          <ThemedText type="title2">This timer has ended</ThemedText>
           <Button label="Close" variant="secondary" onPress={() => router.back()} />
         </View>
-      )}
+      ) : null}
     </SafeAreaView>
   );
 }
 
-function RunningFeed({ feed }: { feed: Breastfeed }) {
+function RunningTimer({ timer }: { timer: Timer }) {
   const db = useSQLiteContext();
   const now = useNow(1000);
   const child = useSelectedChild();
-  const stop = useStopFeed();
-  const segments = feed.details.segments;
-  const paused = isPaused(segments);
-  const side = currentSide(segments) === 'left' ? 'Left' : 'Right';
-  const perSide = sideMs(segments, now);
-  const elapsed = elapsedMs(segments, now);
-
-  const change = (next: typeof segments) => {
-    Haptics.selectionAsync();
-    updateSegments(db, feed, next);
-  };
+  const stop = useStopTimer();
+  const elapsed = timerElapsed(timer, now);
+  const noun = timerNoun(timer);
+  const paused = timer.type === 'breastfeed' && isPaused(timer.details.segments);
+  const kind = timer.type === 'breastfeed' ? 'Breastfeeding' : timer.details.label === 'night' ? 'Night sleep' : 'Nap';
 
   async function discard() {
-    await discardFeed(db, feed);
+    await discardTimer(db, timer);
     router.back();
   }
 
@@ -73,7 +60,8 @@ function RunningFeed({ feed }: { feed: Breastfeed }) {
     <View style={styles.running}>
       <View style={styles.top}>
         <ThemedText type="headline" themeColor="textSecondary">
-          {child?.name} · Breastfeeding{paused ? ' · Paused' : ''}
+          {child?.name} · {kind}
+          {paused ? ' · Paused' : ''}
         </ThemedText>
         <ThemedText
           style={[Type.timer, styles.clock]}
@@ -82,15 +70,7 @@ function RunningFeed({ feed }: { feed: Breastfeed }) {
           maxFontSizeMultiplier={1.4}>
           {clockLabel(elapsed)}
         </ThemedText>
-        <View style={styles.sideRow} accessible accessibilityLabel={`Current side: ${side}`}>
-          <ThemedText style={[Type.timer, styles.sideLetter]} themeColor="feed">
-            {side.charAt(0)}
-          </ThemedText>
-          <ThemedText type="title2">{side}</ThemedText>
-        </View>
-        <ThemedText type="body" themeColor="textSecondary">
-          Left {durationLabel(perSide.left)} · Right {durationLabel(perSide.right)}
-        </ThemedText>
+        {timer.type === 'breastfeed' && <FeedSides feed={timer} now={now} />}
       </View>
 
       <View style={styles.buttons}>
@@ -98,21 +78,54 @@ function RunningFeed({ feed }: { feed: Breastfeed }) {
           label="Discard"
           variant="text"
           onPress={() =>
-            Alert.alert('Discard this feed?', 'It will not be saved.', [
+            Alert.alert(`Discard this ${noun}?`, 'It will not be saved.', [
               { text: 'Keep timing', style: 'cancel' },
               { text: 'Discard', style: 'destructive', onPress: discard },
             ])
           }
         />
-        <Button
-          label={paused ? 'Resume' : 'Pause'}
-          variant="secondary"
-          onPress={() => change(paused ? resume(segments, resolveLogTime(null)) : pause(segments, resolveLogTime(null)))}
-        />
-        <Button label="Switch side" variant="secondary" onPress={() => change(switchSide(segments, resolveLogTime(null)))} />
-        <Button label="Stop and save" onPress={() => stop(feed, router.back)} />
+        {timer.type === 'breastfeed' && <FeedButtons feed={timer} />}
+        <Button label="Stop and save" onPress={() => stop(timer, { after: router.back })} />
       </View>
     </View>
+  );
+}
+
+function FeedSides({ feed, now }: { feed: Breastfeed; now: number }) {
+  const side = currentSide(feed.details.segments) === 'left' ? 'Left' : 'Right';
+  const perSide = sideMs(feed.details.segments, now);
+  return (
+    <>
+      <View style={styles.sideRow} accessible accessibilityLabel={`Current side: ${side}`}>
+        <ThemedText style={[Type.timer, styles.sideLetter]} themeColor="feed">
+          {side.charAt(0)}
+        </ThemedText>
+        <ThemedText type="title2">{side}</ThemedText>
+      </View>
+      <ThemedText type="body" themeColor="textSecondary">
+        Left {durationLabel(perSide.left)} · Right {durationLabel(perSide.right)}
+      </ThemedText>
+    </>
+  );
+}
+
+function FeedButtons({ feed }: { feed: Breastfeed }) {
+  const db = useSQLiteContext();
+  const segments = feed.details.segments;
+  const paused = isPaused(segments);
+  const change = (next: typeof segments) => {
+    Haptics.selectionAsync();
+    updateSegments(db, feed, next);
+  };
+  return (
+    <>
+      <Button
+        label={paused ? 'Resume' : 'Pause'}
+        variant="secondary"
+        onPress={() => change(paused ? resume(segments, resolveLogTime(null)) : pause(segments, resolveLogTime(null)))}
+      />
+      <Button label="Switch side" variant="secondary" onPress={() => change(switchSide(segments, resolveLogTime(null)))} />
+    </>
   );
 }
 

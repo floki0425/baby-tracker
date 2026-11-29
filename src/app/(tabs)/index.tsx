@@ -12,15 +12,18 @@ import { lastEntry } from '@/db/repositories/entries';
 import type { Entry, EntryType } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useChildren, useSelectedChild } from '@/features/children/use-children';
-import { runningFeed } from '@/features/logging/breastfeed';
-import { FeedTimerCard } from '@/features/logging/timer-card';
-import { entryDetail } from '@/features/timeline/describe';
+import { StillGoingCard } from '@/features/logging/still-going-card';
+import { TimerCard } from '@/features/logging/timer-card';
+import { isForgotten, type Timer } from '@/features/logging/timers';
+import { useRunningTimers } from '@/features/logging/use-running-timers';
+import { durationLabel, entryDetail } from '@/features/timeline/describe';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { ageLabel, agoLabel, toDateKey } from '@/lib/time';
 
 const FEEDS: EntryType[] = ['breastfeed', 'bottle'];
 const DIAPERS: EntryType[] = ['diaper'];
+const SLEEPS: EntryType[] = ['sleep'];
 
 /** The latest entry of these types for the child, kept live. */
 function useLast(childId: string | undefined, types: EntryType[]) {
@@ -28,6 +31,18 @@ function useLast(childId: string | undefined, types: EntryType[]) {
     'entries',
     useCallback((db: SQLiteDatabase) => (childId ? lastEntry(db, childId, types) : Promise.resolve(null)), [childId, types]),
   );
+}
+
+// "Ago" counts from the start of a feed and the end of a sleep, and the card says which (UX plan, Today).
+function feedCard(entry: Entry | null | undefined, now: number) {
+  if (!entry) return { value: 'No feeds yet' };
+  const prefix = entry.type === 'breastfeed' ? 'Started Â· ' : entry.type === 'bottle' ? 'Bottle Â· ' : '';
+  return { value: agoLabel(entry.startedAt, now), detail: `${prefix}${entryDetail(entry)}` };
+}
+
+function sleepCard(entry: Entry | null | undefined, now: number) {
+  if (!entry?.endedAt) return { value: 'No sleep yet' };
+  return { value: `Awake ${durationLabel(now - entry.endedAt)}`, detail: `Last slept ${durationLabel(entry.endedAt - entry.startedAt)}` };
 }
 
 export default function TodayScreen() {
@@ -38,18 +53,13 @@ export default function TodayScreen() {
   const childId = child?.id;
   const lastFeed = useLast(childId, FEEDS);
   const lastDiaper = useLast(childId, DIAPERS);
-  const running = useLiveQuery(
-    'entries',
-    useCallback((db: SQLiteDatabase) => (childId ? runningFeed(db, childId) : Promise.resolve(null)), [childId]),
-  );
+  const lastSleep = useLast(childId, SLEEPS);
+  const timers = useRunningTimers(childId);
 
   if (!children) return null;
   if (!child) return <Redirect href="/add-child" />;
 
-  // "Ago" counts from the start of a feed, and the card says so (UX plan, Today status cards).
-  const prefix = (entry: Entry) => (entry.type === 'breastfeed' ? 'Started · ' : entry.type === 'bottle' ? 'Bottle · ' : '');
-  const card = (entry: Entry | null | undefined, empty: string) =>
-    entry ? { value: agoLabel(entry.startedAt, now), detail: `${prefix(entry)}${entryDetail(entry)}` } : { value: empty };
+  const running = (type: Timer['type']) => timers.some((t) => t.type === type);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
@@ -63,20 +73,27 @@ export default function TodayScreen() {
           </ThemedText>
         </View>
 
-        {running && <FeedTimerCard feed={running} />}
+        {timers.map((t) => (
+          <View key={t.id} style={styles.timer}>
+            {isForgotten(t, now) && <StillGoingCard timer={t} now={now} />}
+            <TimerCard timer={t} />
+          </View>
+        ))}
 
         <View style={styles.row}>
-          {!running && <StatusCard title="Feed" tracker="feed" {...card(lastFeed, 'No feeds yet')} />}
-          <StatusCard title="Diaper" tracker="diaper" {...card(lastDiaper, 'No diapers yet')} />
+          {!running('breastfeed') && <StatusCard title="Feed" tracker="feed" {...feedCard(lastFeed, now)} />}
+          <StatusCard title="Diaper" tracker="diaper" {...(lastDiaper ? { value: agoLabel(lastDiaper.startedAt, now), detail: entryDetail(lastDiaper) } : { value: 'No diapers yet' })} />
+          {!running('sleep') && <StatusCard title="Sleep" tracker="sleep" {...sleepCard(lastSleep, now)} />}
         </View>
 
         <View style={styles.grid}>
           <QuickLogButton label="Feed" tracker="feed" a11y={`Log a feed for ${child.name}`} onPress={() => router.push('/log/feed')} />
           <QuickLogButton label="Diaper" tracker="diaper" a11y={`Log a diaper for ${child.name}`} onPress={() => router.push('/log/diaper')} />
+          <QuickLogButton label="Sleep" tracker="sleep" a11y={`Log sleep for ${child.name}`} onPress={() => router.push('/log/sleep')} />
         </View>
 
         <ThemedText type="subhead" themeColor="textSecondary">
-          Sleep and pump arrive in backlog items 8 and 9.
+          Pump arrives in backlog item 9.
         </ThemedText>
       </ScrollView>
     </SafeAreaView>
@@ -86,6 +103,7 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[16] },
+  timer: { gap: Spacing[8] },
   row: { flexDirection: 'row', gap: Spacing[12] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },
 });

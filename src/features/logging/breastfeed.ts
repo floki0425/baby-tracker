@@ -33,16 +33,12 @@ export async function updateSegments(db: SQLiteDatabase, entry: Breastfeed, segm
   await saveEntry(db, { ...entry, details: { segments } }, memberId);
 }
 
-/** Stops and saves the feed; returns how to undo, which deletes it. */
-export async function stopFeed(db: SQLiteDatabase, entry: Breastfeed, now: EpochMs) {
+/** Stops and saves the feed at `at`, never before its last stretch began; returns how to undo. */
+export async function stopFeed(db: SQLiteDatabase, entry: Breastfeed, at: EpochMs) {
   const { memberId } = await ensureHousehold(db);
-  await saveEntry(db, { ...entry, endedAt: now, details: { segments: stop(entry.details.segments, now) } }, memberId);
+  const end = Math.max(at, ...entry.details.segments.map((s) => s.startedAt));
+  await saveEntry(db, { ...entry, endedAt: end, details: { segments: stop(entry.details.segments, end) } }, memberId);
   return () => deleteEntry(db, entry.id, memberId);
-}
-
-export async function discardFeed(db: SQLiteDatabase, entry: Breastfeed) {
-  const { memberId } = await ensureHousehold(db);
-  await deleteEntry(db, entry.id, memberId);
 }
 
 /** "Log a past feed": a start time and minutes per side. */

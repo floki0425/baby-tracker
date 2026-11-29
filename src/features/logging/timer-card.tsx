@@ -4,34 +4,33 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Radius, Spacing } from '@/constants/theme';
-import type { Breastfeed } from '@/features/logging/breastfeed';
-import { clockLabel, currentSide, elapsedMs, isPaused } from '@/features/logging/breastfeed-timer';
-import { useStopFeed } from '@/features/logging/use-stop-feed';
+import { clockLabel } from '@/features/logging/breastfeed-timer';
+import { timerElapsed, timerLabel, type Timer } from '@/features/logging/timers';
+import { useStopTimer } from '@/features/logging/use-stop-timer';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Phase 3 timer card on Today: tinted so a running timer stands out; tap to open, Stop to finish. */
-export function FeedTimerCard({ feed }: { feed: Breastfeed }) {
+export function TimerCard({ timer }: { timer: Timer }) {
   const theme = useTheme();
   const now = useNow(1000); // ticks here only, so the rest of Today doesn't re-render every second
-  const segments = feed.details.segments;
-  const label = `Feeding (${currentSide(segments) === 'left' ? 'Left' : 'Right'})${isPaused(segments) ? ', paused' : ''}`;
-  const open = () => router.push({ pathname: '/timer/[id]', params: { id: feed.id } });
-  const stop = useStopFeed();
+  const stop = useStopTimer();
+  const label = timerLabel(timer);
+  const clock = clockLabel(timerElapsed(timer, now));
 
   return (
     <View style={[styles.card, { backgroundColor: theme.selected, borderColor: theme.primary }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}, ${clockLabel(elapsedMs(segments, now))}. Open timer`}
-        onPress={open}
+        accessibilityLabel={`${label}, ${clock}. Open timer`}
+        onPress={() => router.push({ pathname: '/timer/[id]', params: { id: timer.id } })}
         style={styles.text}>
         <ThemedText type="headline">{label}</ThemedText>
         <ThemedText type="title1" style={styles.clock}>
-          {clockLabel(elapsedMs(segments, now))}
+          {clock}
         </ThemedText>
       </Pressable>
-      <Button label="Stop" onPress={() => stop(feed)} />
+      <Button label="Stop" onPress={() => stop(timer)} />
     </View>
   );
 }
