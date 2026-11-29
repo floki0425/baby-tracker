@@ -71,3 +71,6 @@ export function momentLabel(ms: number, nowMs: number): string {
   const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   return toDateKey(date) === toDateKey(new Date(nowMs)) ? time : `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`;
 }
+
+/** Times over 7 days old ask first, to catch a wrong-day slip (UX plan, Time adjust). */
+export const needsOldTimeConfirm = (at: number, now: number) => now - at > 7 * DAY_MS;

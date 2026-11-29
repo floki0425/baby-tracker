@@ -24,11 +24,6 @@ export function buildDiaperEntry(args: { child: Child; memberId: Id; kind: Diape
   };
 }
 
-const WEEK_MS = 7 * 86_400_000;
-
-/** Times over 7 days old ask first, to catch a wrong-day slip (UX plan, Time adjust). */
-export const needsOldTimeConfirm = (at: EpochMs, now: EpochMs) => now - at > WEEK_MS;
-
 /** Saves a diaper for the child and returns how to undo it. */
 export async function logDiaper(db: SQLiteDatabase, args: { child: Child; kind: DiaperKind; at: EpochMs; note: string }) {
   const { memberId } = await ensureHousehold(db);

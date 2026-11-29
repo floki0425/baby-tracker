@@ -6,20 +6,24 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { TextField } from '@/components/ui/text-field';
-import { resolveLogTime } from '@/components/ui/time-chip';
+import { Segmented } from '@/components/ui/segmented';
+import { Stepper } from '@/components/ui/stepper';
+import { resolveLogTime, TimeChip, TimeChoices, type LogTime } from '@/components/ui/time-chip';
 import { useUndoToast } from '@/components/undo-toast';
 import { Radius, Size, Spacing } from '@/constants/theme';
-import { lastEntry } from '@/db/repositories/entries';
+import { lastEntry, listEntries } from '@/db/repositories/entries';
 import type { Child, Side } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useSelectedChild } from '@/features/children/use-children';
 import { asBreastfeed, logPastFeed, runningFeed, startFeed, stopFeed } from '@/features/logging/breastfeed';
 import { currentSide } from '@/features/logging/breastfeed-timer';
+import { AMOUNT, bottlePresets, CONTENTS, lastContents, logBottle, type Bottle } from '@/features/logging/bottle';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
-import { agoLabel } from '@/lib/time';
+import { agoLabel, needsOldTimeConfirm } from '@/lib/time';
 
 const SIDES: { side: Side; label: string }[] = [
   { side: 'left', label: 'Left' },
@@ -28,25 +32,57 @@ const SIDES: { side: Side; label: string }[] = [
 
 const openTimer = (id: string) => router.replace({ pathname: '/timer/[id]', params: { id } });
 
-/** Feed sheet, breast part: tap a side to start the timer, or log a past feed. Bottle comes in item 7. */
+type Mode = 'breast' | 'bottle';
+const MODES = [
+  { value: 'breast', label: 'Breast' },
+  { value: 'bottle', label: 'Bottle' },
+] as const;
+
+/** Feed sheet: Breast starts a timer; Bottle logs an amount at the time chip's time. */
 export default function FeedSheet() {
   const theme = useTheme();
   const child = useSelectedChild();
+  const childId = child?.id;
+  const lastFeed = useLiveQuery(
+    'entries',
+    useCallback((db: SQLiteDatabase) => (childId ? lastEntry(db, childId, ['breastfeed', 'bottle']) : Promise.resolve(null)), [childId]),
+  );
+  const [chosen, setChosen] = useState<Mode | null>(null);
+  const [time, setTime] = useState<LogTime>(null);
+  const [timeOpen, setTimeOpen] = useState(false);
+
+  if (!child || lastFeed === undefined) return null;
+  // Opens on whichever kind was logged last, so a usual bottle stays 3 taps (PRD AC-1).
+  const mode: Mode = chosen ?? (lastFeed?.type === 'bottle' ? 'bottle' : 'breast');
+
+  return (
+    <ScrollView style={{ backgroundColor: theme.sheet }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <View style={styles.header}>
+        <ThemedText type="title2" accessibilityRole="header" style={styles.title}>
+          Feed for {child.name}
+        </ThemedText>
+        {mode === 'bottle' && <TimeChip value={time} open={timeOpen} onToggle={() => setTimeOpen((o) => !o)} />}
+      </View>
+      {mode === 'bottle' && timeOpen && <TimeChoices value={time} onChange={setTime} />}
+      <Segmented options={MODES} value={mode} onChange={setChosen} />
+      {mode === 'breast' ? <BreastPart child={child} /> : <BottlePart child={child} time={time} />}
+    </ScrollView>
+  );
+}
+
+function BreastPart({ child }: { child: Child }) {
+  const theme = useTheme();
+  const db = useSQLiteContext();
   const now = useNow();
   const [pastOpen, setPastOpen] = useState(false);
-  const childId = child?.id;
   const last = asBreastfeed(
     useLiveQuery(
       'entries',
-      useCallback((db: SQLiteDatabase) => (childId ? lastEntry(db, childId, ['breastfeed']) : Promise.resolve(null)), [childId]),
+      useCallback((d: SQLiteDatabase) => lastEntry(d, child.id, ['breastfeed']), [child.id]),
     ),
   );
-  const db = useSQLiteContext();
-
-  if (!child) return null;
 
   async function onSide(side: Side) {
-    if (!child) return;
     const running = await runningFeed(db, child.id);
     if (!running) {
       const entry = await startFeed(db, child, side, resolveLogTime(null));
@@ -68,10 +104,7 @@ export default function FeedSheet() {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: theme.sheet }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <ThemedText type="title2" accessibilityRole="header">
-        Feed for {child.name}
-      </ThemedText>
+    <>
       {last && (
         <ThemedText type="body" themeColor="textSecondary">
           Last: {currentSide(last.details.segments) === 'left' ? 'Left' : 'Right'}, {agoLabel(last.startedAt, now)}
@@ -97,7 +130,64 @@ export default function FeedSheet() {
       ) : (
         <Button label="Log a past feed" variant="text" onPress={() => setPastOpen(true)} />
       )}
-    </ScrollView>
+    </>
+  );
+}
+
+function BottlePart({ child, time }: { child: Child; time: LogTime }) {
+  const recent = useLiveQuery(
+    'entries',
+    useCallback((d: SQLiteDatabase) => listEntries(d, child.id, { limit: 20, types: ['bottle'] }), [child.id]),
+  ) as Bottle[] | undefined;
+  // The form mounts once the recent bottles are read, so its remembered contents and amount start right.
+  return recent ? <BottleForm child={child} time={time} recent={recent} /> : null;
+}
+
+function BottleForm({ child, time, recent }: { child: Child; time: LogTime; recent: Bottle[] }) {
+  const db = useSQLiteContext();
+  const showUndo = useUndoToast();
+  const presets = bottlePresets(recent);
+  const [contents, setContents] = useState(lastContents(recent));
+  const [amount, setAmount] = useState(presets[0]);
+  const [saving, setSaving] = useState(false);
+
+  async function save(at: number) {
+    setSaving(true);
+    try {
+      const undo = await logBottle(db, { child, contents, amountMl: amount, at });
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      router.back();
+      showUndo(`Bottle ${amount} ml logged for ${child.name}`, undo);
+    } catch {
+      setSaving(false);
+      Alert.alert("Couldn't save the bottle", 'Please try again.');
+    }
+  }
+
+  function onSave() {
+    const at = resolveLogTime(time);
+    if (!needsOldTimeConfirm(at, resolveLogTime(null))) return save(at);
+    Alert.alert('Log for over a week ago?', 'Check the date before saving.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Save', onPress: () => save(at) },
+    ]);
+  }
+
+  return (
+    <View style={styles.bottle}>
+      <View style={styles.chips} accessibilityLabel="Contents">
+        {CONTENTS.map((c) => (
+          <Chip key={c.contents} label={c.label} selected={contents === c.contents} onPress={() => setContents(c.contents)} />
+        ))}
+      </View>
+      <View style={styles.chips} accessibilityLabel="Recent amounts">
+        {presets.map((ml) => (
+          <Chip key={ml} label={`${ml} ml`} selected={amount === ml} a11y={`${ml} millilitres`} onPress={() => setAmount(ml)} />
+        ))}
+      </View>
+      <Stepper label="Amount" value={amount} unit="ml" step={AMOUNT.step} min={AMOUNT.min} max={AMOUNT.max} onChange={setAmount} />
+      <Button label="Save" onPress={onSave} disabled={saving} />
+    </View>
   );
 }
 
@@ -154,6 +244,10 @@ function PastFeedForm({ child }: { child: Child }) {
 
 const styles = StyleSheet.create({
   content: { padding: Spacing[20], gap: Spacing[16] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing[8] },
+  title: { flex: 1 },
+  bottle: { gap: Spacing[16] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
   sides: { flexDirection: 'row', gap: Spacing[12] },
   side: {
     flex: 1,

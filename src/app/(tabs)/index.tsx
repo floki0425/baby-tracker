@@ -46,9 +46,10 @@ export default function TodayScreen() {
   if (!children) return null;
   if (!child) return <Redirect href="/add-child" />;
 
-  // "Ago" counts from the start of a feed (UX plan, Today status cards).
-  const card = (entry: Entry | null | undefined, empty: string, prefix = '') =>
-    entry ? { value: agoLabel(entry.startedAt, now), detail: `${prefix}${entryDetail(entry)}` } : { value: empty };
+  // "Ago" counts from the start of a feed, and the card says so (UX plan, Today status cards).
+  const prefix = (entry: Entry) => (entry.type === 'breastfeed' ? 'Started · ' : entry.type === 'bottle' ? 'Bottle · ' : '');
+  const card = (entry: Entry | null | undefined, empty: string) =>
+    entry ? { value: agoLabel(entry.startedAt, now), detail: `${prefix(entry)}${entryDetail(entry)}` } : { value: empty };
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
@@ -65,7 +66,7 @@ export default function TodayScreen() {
         {running && <FeedTimerCard feed={running} />}
 
         <View style={styles.row}>
-          {!running && <StatusCard title="Feed" tracker="feed" {...card(lastFeed, 'No feeds yet', 'Started Â· ')} />}
+          {!running && <StatusCard title="Feed" tracker="feed" {...card(lastFeed, 'No feeds yet')} />}
           <StatusCard title="Diaper" tracker="diaper" {...card(lastDiaper, 'No diapers yet')} />
         </View>
 
@@ -75,7 +76,7 @@ export default function TodayScreen() {
         </View>
 
         <ThemedText type="subhead" themeColor="textSecondary">
-          Bottle, sleep and pump arrive in backlog items 7 to 9.
+          Sleep and pump arrive in backlog items 8 and 9.
         </ThemedText>
       </ScrollView>
     </SafeAreaView>

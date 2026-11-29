@@ -1,5 +1,6 @@
 import type { Child } from '@/db/types';
-import { buildDiaperEntry, needsOldTimeConfirm } from '@/features/logging/diaper';
+import { buildDiaperEntry } from '@/features/logging/diaper';
+import { needsOldTimeConfirm } from '@/lib/time';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'uuid-1' })); // native module, stubbed by jest-expo
 

@@ -11,8 +11,9 @@ import { resolveLogTime, TimeChip, TimeChoices, type LogTime } from '@/component
 import { useUndoToast } from '@/components/undo-toast';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import { useSelectedChild } from '@/features/children/use-children';
-import { DIAPER_KINDS, logDiaper, needsOldTimeConfirm, type DiaperKind } from '@/features/logging/diaper';
+import { DIAPER_KINDS, logDiaper, type DiaperKind } from '@/features/logging/diaper';
 import { useTheme } from '@/hooks/use-theme';
+import { needsOldTimeConfirm } from '@/lib/time';
 
 /** Half-height diaper sheet: one tap on Wet, Dirty, Both or Dry saves at the chip's time (QL-2). */
 export default function DiaperSheet() {
