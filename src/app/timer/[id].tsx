@@ -49,7 +49,7 @@ function RunningTimer({ timer }: { timer: Timer }) {
   const elapsed = timerElapsed(timer, now);
   const noun = timerNoun(timer);
   const paused = timer.type === 'breastfeed' && isPaused(timer.details.segments);
-  const kind = timer.type === 'breastfeed' ? 'Breastfeeding' : timer.details.label === 'night' ? 'Night sleep' : 'Nap';
+  const kind = timer.type === 'breastfeed' ? 'Breastfeeding' : timer.type === 'pump' ? 'Pumping' : timer.details.label === 'night' ? 'Night sleep' : 'Nap';
 
   async function discard() {
     await discardTimer(db, timer);

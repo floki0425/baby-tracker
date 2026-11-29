@@ -55,7 +55,7 @@ export function entryDetail(entry: Entry): string {
     case 'bottle':
       return `${entry.details.amountMl} ml`;
     case 'pump':
-      return `${entry.details.totalMl} ml`;
+      return entry.endedAt === null ? 'Pumping now' : `${entry.details.totalMl} ml`;
     case 'sleep':
       return entry.endedAt ? durationLabel(entry.endedAt - entry.startedAt) : 'Asleep';
     case 'growth':

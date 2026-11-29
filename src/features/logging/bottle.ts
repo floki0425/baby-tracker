@@ -2,8 +2,9 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { ensureHousehold } from '@/db/repositories/children';
 import { deleteEntry, saveEntry } from '@/db/repositories/entries';
-import type { Child, Entry, EpochMs } from '@/db/types';
+import type { Child, Entry, EpochMs, Id, StashItem } from '@/db/types';
 import { entryBase } from '@/features/logging/entry-base';
+import { applyStashChanges, planStashUse } from '@/features/logging/stash';
 
 export type Bottle = Extract<Entry, { type: 'bottle' }>;
 export type BottleContents = Bottle['details']['contents'];
@@ -32,14 +33,43 @@ export const lastContents = (recent: Bottle[]): BottleContents => recent[0]?.det
 
 export const clampAmount = (ml: number) => Math.min(AMOUNT.max, Math.max(AMOUNT.min, Math.round(ml)));
 
-/** A bottle is logged as a moment, at the time chip's time. Returns how to undo. */
-export async function logBottle(db: SQLiteDatabase, args: { child: Child; contents: BottleContents; amountMl: number; at: EpochMs }) {
+/** Contents that can come from the stash. */
+export const canUseStash = (contents: BottleContents) => contents !== 'formula';
+
+/**
+ * A bottle is logged as a moment, at the time chip's time. With `stash`, the amount comes off the
+ * chosen item (and, with `takeRest`, the next oldest) in the same transaction (QL-8).
+ * Returns how to undo, which also puts the milk back.
+ */
+export async function logBottle(
+  db: SQLiteDatabase,
+  args: {
+    child: Child;
+    contents: BottleContents;
+    amountMl: number;
+    at: EpochMs;
+    stash?: { stored: StashItem[]; chosenId: Id; takeRest: boolean } | null;
+  },
+) {
   const { memberId } = await ensureHousehold(db);
+  const amountMl = clampAmount(args.amountMl);
+  const stash = args.stash ?? null;
   const entry: Bottle = {
     ...entryBase({ child: args.child, memberId, startedAt: args.at, endedAt: args.at }),
     type: 'bottle',
-    details: { contents: args.contents, amountMl: clampAmount(args.amountMl), stashItemId: null },
+    details: { contents: args.contents, amountMl, stashItemId: stash?.chosenId ?? null },
   };
-  await saveEntry(db, entry, memberId);
-  return () => deleteEntry(db, entry.id, memberId);
+  let before: Awaited<ReturnType<typeof applyStashChanges>> = [];
+  await db.withTransactionAsync(async () => {
+    await saveEntry(db, entry, memberId);
+    if (stash) {
+      const { changes } = planStashUse(stash.stored, stash.chosenId, amountMl, stash.takeRest);
+      before = await applyStashChanges(db, stash.stored, changes, memberId);
+    }
+  });
+  return () =>
+    db.withTransactionAsync(async () => {
+      await deleteEntry(db, entry.id, memberId);
+      await applyStashChanges(db, stash?.stored ?? [], before, memberId);
+    });
 }

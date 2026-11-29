@@ -41,6 +41,8 @@ export default function RootLayout() {
               <Stack.Screen name="log/diaper" options={{ ...SHEET, sheetAllowedDetents: [0.5, 1] }} />
               <Stack.Screen name="log/feed" options={{ ...SHEET, sheetAllowedDetents: [0.6, 1] }} />
               <Stack.Screen name="log/sleep" options={{ ...SHEET, sheetAllowedDetents: [0.5, 1] }} />
+              <Stack.Screen name="log/pump" options={{ ...SHEET, sheetAllowedDetents: [0.75, 1] }} />
+              <Stack.Screen name="milk-stash" options={{ headerShown: true, title: 'Milk stash', headerBackTitle: 'Trackers' }} />
               <Stack.Screen name="entry/[id]" options={{ ...SHEET, sheetAllowedDetents: [0.7, 1] }} />
               <Stack.Screen name="timer/[id]" options={{ presentation: 'modal' }} />
             </Stack>

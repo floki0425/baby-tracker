@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Alert } from 'react-native';
 
@@ -9,7 +10,8 @@ import { discardTimer, stopTimer, timerElapsed, timerNoun, type Timer } from '@/
 
 /**
  * Stop and save at `at` (now by default). Under 10 seconds asks first, to catch a mistaken tap.
- * `after` runs once it's handled, e.g. to close the timer screen.
+ * `after` runs once it's handled, e.g. to close the timer screen. A pump opens its amounts form,
+ * because the amounts are only known at the end.
  */
 export function useStopTimer() {
   const db = useSQLiteContext();
@@ -18,6 +20,10 @@ export function useStopTimer() {
 
   return (timer: Timer, { at, after }: { at?: number; after?: () => void } = {}) => {
     const end = at ?? resolveLogTime(null);
+    if (timer.type === 'pump') {
+      after?.();
+      return router.push({ pathname: '/log/pump', params: { finish: timer.id, end: String(end) } });
+    }
     const noun = timerNoun(timer);
     const save = async () => {
       const undo = await stopTimer(db, timer, end);

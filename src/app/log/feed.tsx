@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -15,12 +15,14 @@ import { resolveLogTime, TimeChip, TimeChoices, type LogTime } from '@/component
 import { useUndoToast } from '@/components/undo-toast';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import { lastEntry, listEntries } from '@/db/repositories/entries';
+import { listStoredStash } from '@/db/repositories/stash';
 import type { Child, Side } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useSelectedChild } from '@/features/children/use-children';
 import { asBreastfeed, logPastFeed, runningFeed, startFeed, stopFeed } from '@/features/logging/breastfeed';
 import { currentSide } from '@/features/logging/breastfeed-timer';
-import { AMOUNT, bottlePresets, CONTENTS, lastContents, logBottle, type Bottle } from '@/features/logging/bottle';
+import { AMOUNT, bottlePresets, canUseStash, CONTENTS, lastContents, logBottle, type Bottle } from '@/features/logging/bottle';
+import { planStashUse } from '@/features/logging/stash';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { agoLabel, needsOldTimeConfirm } from '@/lib/time';
@@ -150,11 +152,20 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
   const [contents, setContents] = useState(lastContents(recent));
   const [amount, setAmount] = useState(presets[0]);
   const [saving, setSaving] = useState(false);
+  const theme = useTheme();
+  const now = useNow();
+  const stored = useLiveQuery('stash_items', listStoredStash) ?? [];
+  const [fromStash, setFromStash] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const stashOffered = canUseStash(contents) && stored.length > 0;
+  // The oldest item is preselected; a pick that has since run out falls back to it.
+  const chosenId = stored.some((s) => s.id === picked) ? picked! : stored[0]?.id;
 
-  async function save(at: number) {
+  async function save(at: number, takeRest = false) {
     setSaving(true);
     try {
-      const undo = await logBottle(db, { child, contents, amountMl: amount, at });
+      const stash = stashOffered && fromStash && chosenId ? { stored, chosenId, takeRest } : null;
+      const undo = await logBottle(db, { child, contents, amountMl: amount, at, stash });
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       router.back();
       showUndo(`Bottle ${amount} ml logged for ${child.name}`, undo);
@@ -164,12 +175,22 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
     }
   }
 
+  /** Bigger than the chosen item: use all of it, and ask about the rest (UX plan, edge cases). */
+  function saveWithStash(at: number) {
+    const { shortMl } = stashOffered && fromStash && chosenId ? planStashUse(stored, chosenId, amount, false) : { shortMl: 0 };
+    if (shortMl === 0 || stored.length < 2) return save(at);
+    Alert.alert(`That item has ${amount - shortMl} ml`, `Take the other ${shortMl} ml from the next oldest?`, [
+      { text: 'Just this item', onPress: () => save(at) },
+      { text: 'Take the rest', onPress: () => save(at, true) },
+    ]);
+  }
+
   function onSave() {
     const at = resolveLogTime(time);
-    if (!needsOldTimeConfirm(at, resolveLogTime(null))) return save(at);
+    if (!needsOldTimeConfirm(at, resolveLogTime(null))) return saveWithStash(at);
     Alert.alert('Log for over a week ago?', 'Check the date before saving.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Save', onPress: () => save(at) },
+      { text: 'Save', onPress: () => saveWithStash(at) },
     ]);
   }
 
@@ -186,6 +207,26 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
         ))}
       </View>
       <Stepper label="Amount" value={amount} unit="ml" step={AMOUNT.step} min={AMOUNT.min} max={AMOUNT.max} onChange={setAmount} />
+      {stashOffered && (
+        <>
+          <View style={[styles.switchRow, { borderColor: theme.border }]}>
+            <ThemedText type="body">Use from stash</ThemedText>
+            <Switch accessibilityLabel="Use from stash" value={fromStash} onValueChange={setFromStash} trackColor={{ true: theme.primary }} />
+          </View>
+          {fromStash && (
+            <View style={styles.chips} accessibilityLabel="Stash item, oldest first">
+              {stored.map((item) => (
+                <Chip
+                  key={item.id}
+                  label={`${item.volumeMl} ml · ${item.location === 'fridge' ? 'Fridge' : 'Freezer'} · ${agoLabel(item.pumpedAt, now)}`}
+                  selected={item.id === chosenId}
+                  onPress={() => setPicked(item.id)}
+                />
+              ))}
+            </View>
+          )}
+        </>
+      )}
       <Button label="Save" onPress={onSave} disabled={saving} />
     </View>
   );
@@ -248,6 +289,7 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   bottle: { gap: Spacing[16] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
+  switchRow: { minHeight: Size.input, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth },
   sides: { flexDirection: 'row', gap: Spacing[12] },
   side: {
     flex: 1,

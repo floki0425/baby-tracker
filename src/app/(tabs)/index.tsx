@@ -90,11 +90,8 @@ export default function TodayScreen() {
           <QuickLogButton label="Feed" tracker="feed" a11y={`Log a feed for ${child.name}`} onPress={() => router.push('/log/feed')} />
           <QuickLogButton label="Diaper" tracker="diaper" a11y={`Log a diaper for ${child.name}`} onPress={() => router.push('/log/diaper')} />
           <QuickLogButton label="Sleep" tracker="sleep" a11y={`Log sleep for ${child.name}`} onPress={() => router.push('/log/sleep')} />
+          <QuickLogButton label="Pump" tracker="pump" a11y="Log a pump session" onPress={() => router.push('/log/pump')} />
         </View>
-
-        <ThemedText type="subhead" themeColor="textSecondary">
-          Pump arrives in backlog item 9.
-        </ThemedText>
       </ScrollView>
     </SafeAreaView>
   );
