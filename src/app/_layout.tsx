@@ -1,15 +1,14 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
 import { Colors } from '@/constants/theme';
 import { DatabaseProvider } from '@/db/client';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
+export default function RootLayout() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const colors = Colors[scheme];
@@ -29,7 +28,11 @@ export default function TabLayout() {
     <ThemeProvider value={navigationTheme}>
       <AnimatedSplashOverlay />
       <DatabaseProvider>
-        <AppTabs />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="add-child" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="child/[id]" options={{ presentation: 'modal' }} />
+        </Stack>
       </DatabaseProvider>
     </ThemeProvider>
   );

@@ -6,7 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Temporary body for tabs whose real screen comes in a later backlog item. */
-export function PlaceholderScreen({ title, note }: { title: string; note: string }) {
+export function PlaceholderScreen({ title, subtitle, note }: { title: string; subtitle?: string; note: string }) {
   const theme = useTheme();
 
   return (
@@ -14,6 +14,7 @@ export function PlaceholderScreen({ title, note }: { title: string; note: string
       <ThemedText type="titleLarge" accessibilityRole="header">
         {title}
       </ThemedText>
+      {subtitle && <ThemedText type="headline">{subtitle}</ThemedText>}
       <ThemedText type="subhead" themeColor="textSecondary">
         {note}
       </ThemedText>

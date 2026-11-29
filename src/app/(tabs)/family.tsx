@@ -1,0 +1,73 @@
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ThemedText } from '@/components/themed-text';
+import { Button } from '@/components/ui/button';
+import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
+import { MAX_CHILDREN } from '@/db/repositories/children';
+import { useChildren } from '@/features/children/use-children';
+import { useTheme } from '@/hooks/use-theme';
+import { ageLabel, toDateKey } from '@/lib/time';
+
+export default function FamilyScreen() {
+  const theme = useTheme();
+  const children = useChildren() ?? [];
+  const today = toDateKey(new Date());
+
+  return (
+    <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <ThemedText type="titleLarge" accessibilityRole="header">
+          Family
+        </ThemedText>
+
+        <ThemedText type="headline">Children</ThemedText>
+        <View style={[styles.list, { backgroundColor: theme.card }]}>
+          {children.map((child) => {
+            const age = ageLabel(child.birthDate, today, child.dueDate);
+            return (
+              <Pressable
+                key={child.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${child.name}, ${age}. Edit`}
+                onPress={() => router.push({ pathname: '/child/[id]', params: { id: child.id } })}
+                style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.selected }]}>
+                <View style={[styles.avatar, { backgroundColor: theme[child.colour as ThemeColor] ?? theme.primary }]}>
+                  <ThemedText type="headline" themeColor="textOnPrimary">
+                    {child.name.charAt(0).toUpperCase()}
+                  </ThemedText>
+                </View>
+                <View style={styles.rowText}>
+                  <ThemedText type="headline">{child.name}</ThemedText>
+                  <ThemedText type="subhead" themeColor="textSecondary">
+                    {age}
+                  </ThemedText>
+                </View>
+                <ThemedText type="body" themeColor="textSecondary">
+                  Edit
+                </ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+        {children.length < MAX_CHILDREN && (
+          <Button label="Add child" variant="secondary" onPress={() => router.push('/add-child')} />
+        )}
+
+        <ThemedText type="subhead" themeColor="textSecondary">
+          Caregivers and settings arrive in backlog items 12 and 15.
+        </ThemedText>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[12] },
+  list: { borderRadius: Radius.lg, overflow: 'hidden' },
+  row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12] },
+  avatar: { width: 40, height: 40, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1 },
+});
