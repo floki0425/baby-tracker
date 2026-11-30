@@ -20,24 +20,43 @@ export default function TrackersScreen() {
         <ThemedText type="titleLarge" accessibilityRole="header">
           Trackers
         </ThemedText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Milk stash, fridge ${totals.fridge} millilitres, freezer ${totals.freezer} millilitres`}
+        <TrackerRow
+          title="7-day summary"
+          detail="Feeds, diapers and sleep per day"
+          colour={theme.sleep}
+          onPress={() => router.push('/summary')}
+        />
+        <TrackerRow
+          title="Milk stash"
+          detail={`Fridge ${totals.fridge} ml · Freezer ${totals.freezer} ml`}
+          label={`Milk stash, fridge ${totals.fridge} millilitres, freezer ${totals.freezer} millilitres`}
+          colour={theme.pump}
           onPress={() => router.push('/milk-stash')}
-          style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.selected : theme.card }]}>
-          <View style={[styles.badge, { backgroundColor: theme.pump }]} />
-          <View style={styles.rowText}>
-            <ThemedText type="headline">Milk stash</ThemedText>
-            <ThemedText type="subhead" themeColor="textSecondary">
-              Fridge {totals.fridge} ml · Freezer {totals.freezer} ml
-            </ThemedText>
-          </View>
-        </Pressable>
+        />
         <ThemedText type="subhead" themeColor="textSecondary">
-          Tracker history and the 7-day summary arrive in backlog items 10 and 11.
+          Growth, vaccines and milestones arrive in backlog item 11.
         </ThemedText>
       </View>
     </SafeAreaView>
+  );
+}
+
+function TrackerRow({ title, detail, label, colour, onPress }: { title: string; detail: string; label?: string; colour: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label ?? `${title}, ${detail}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.selected : theme.card }]}>
+      <View style={[styles.badge, { backgroundColor: colour }]} />
+      <View style={styles.rowText}>
+        <ThemedText type="headline">{title}</ThemedText>
+        <ThemedText type="subhead" themeColor="textSecondary">
+          {detail}
+        </ThemedText>
+      </View>
+    </Pressable>
   );
 }
 

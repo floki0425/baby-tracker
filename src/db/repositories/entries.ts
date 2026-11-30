@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import type { Entry, EntryType, Id, SyncFields } from '@/db/types';
+import type { Entry, EntryType, EpochMs, Id, SyncFields } from '@/db/types';
 
 /** One row of the entries table as SQLite returns it. */
 export interface EntryRow {
@@ -112,6 +112,15 @@ export async function listEntries(
   const rows = await db.getAllAsync<EntryRow>(
     `SELECT * FROM entries WHERE child_id = ? AND deleted_at IS NULL${typeClause} ORDER BY started_at DESC LIMIT ?`,
     [childId, ...(types ?? []), limit],
+  );
+  return rows.map(rowToEntry);
+}
+
+/** Entries still going or ending at or after `from`, so an overnight sleep that started earlier is included. */
+export async function entriesSince(db: SQLiteDatabase, childId: Id, from: EpochMs): Promise<Entry[]> {
+  const rows = await db.getAllAsync<EntryRow>(
+    'SELECT * FROM entries WHERE child_id = ? AND deleted_at IS NULL AND (ended_at IS NULL OR ended_at >= ?) ORDER BY started_at',
+    [childId, from],
   );
   return rows.map(rowToEntry);
 }

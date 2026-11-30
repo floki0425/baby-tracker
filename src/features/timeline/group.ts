@@ -21,7 +21,7 @@ export interface DaySection {
 }
 
 /** Local midnight to next local midnight; built from calendar parts so DST days are 23 or 25 hours. */
-function dayBounds(key: string): [EpochMs, EpochMs] {
+export function dayBounds(key: string): [EpochMs, EpochMs] {
   const noon = fromDateKey(key);
   return [
     new Date(noon.getFullYear(), noon.getMonth(), noon.getDate()).getTime(),
@@ -40,19 +40,49 @@ function dayTitle(key: string, now: EpochMs): string {
 
 const count = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? '' : 's'}` : null);
 
-/** "8 feeds · 6 diapers · 13h 20m sleep". Sleep counts only the part inside the day (PRD AC-7). */
-export function dayTotals(entries: Entry[], key: string, now: EpochMs): string {
+export interface DayCounts {
+  feeds: number;
+  bottleMl: number;
+  diapers: number;
+  wet: number;
+  dirty: number;
+  pumps: number;
+  pumpMl: number;
+  sleepMs: number;
+}
+
+/**
+ * One day's numbers, shared by the Timeline headers and the 7-day summary so they always agree (TL-1).
+ * Entries count on the day they started; sleep counts only the part inside the day (PRD AC-7).
+ */
+export function dayCounts(entries: Entry[], key: string, now: EpochMs): DayCounts {
   const [start, end] = dayBounds(key);
-  const starts = entries.filter((e) => e.startedAt >= start && e.startedAt < end);
-  const sleepMs = entries
-    .filter((e) => e.type === 'sleep')
-    .reduce((sum, e) => sum + Math.max(0, Math.min(e.endedAt ?? now, end) - Math.max(e.startedAt, start)), 0);
-  return [
-    count(starts.filter((e) => e.type === 'breastfeed' || e.type === 'bottle').length, 'feed'),
-    count(starts.filter((e) => e.type === 'diaper').length, 'diaper'),
-    count(starts.filter((e) => e.type === 'pump').length, 'pump'),
-    sleepMs ? `${durationLabel(sleepMs)} sleep` : null,
-  ]
+  const c: DayCounts = { feeds: 0, bottleMl: 0, diapers: 0, wet: 0, dirty: 0, pumps: 0, pumpMl: 0, sleepMs: 0 };
+  for (const e of entries) {
+    if (e.type === 'sleep') c.sleepMs += Math.max(0, Math.min(e.endedAt ?? now, end) - Math.max(e.startedAt, start));
+    if (e.startedAt < start || e.startedAt >= end) continue;
+    if (e.type === 'breastfeed') c.feeds++;
+    if (e.type === 'bottle') {
+      c.feeds++;
+      c.bottleMl += e.details.amountMl;
+    }
+    if (e.type === 'pump') {
+      c.pumps++;
+      c.pumpMl += e.details.totalMl;
+    }
+    if (e.type === 'diaper') {
+      c.diapers++;
+      if (e.details.kind === 'wet' || e.details.kind === 'both') c.wet++;
+      if (e.details.kind === 'dirty' || e.details.kind === 'both') c.dirty++;
+    }
+  }
+  return c;
+}
+
+/** "8 feeds · 6 diapers · 13h 20m sleep". */
+export function dayTotals(entries: Entry[], key: string, now: EpochMs): string {
+  const c = dayCounts(entries, key, now);
+  return [count(c.feeds, 'feed'), count(c.diapers, 'diaper'), count(c.pumps, 'pump'), c.sleepMs ? `${durationLabel(c.sleepMs)} sleep` : null]
     .filter(Boolean)
     .join(' · ');
 }
