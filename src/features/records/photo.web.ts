@@ -11,3 +11,5 @@ export async function pickPhoto(): Promise<string | null> {
 export const photoUri = (name: string) => name;
 
 export function deletePhoto(_name: string) {}
+
+export function deleteAllPhotos() {}

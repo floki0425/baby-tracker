@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 
 import { ensureHousehold } from '@/db/repositories/children';
 import { cleanCode } from '@/features/account/email';
+import { deleteAllPhotos } from '@/features/records/photo';
 import { supabase } from '@/lib/supabase';
 import { countUnsynced, setState, stopSync, syncNow, wipeLocal } from '@/sync/engine';
 
@@ -83,6 +84,20 @@ export async function signOut(db: SQLiteDatabase) {
   stopSync();
   // shortcut: milestone photo files stay in app storage after sign-out; remove them when photos sync.
   await wipeLocal(db);
+}
+
+/**
+ * Deletes the account (AC-16). The server keeps the family's logs for a co-parent and makes them
+ * owner, or deletes the household when no one else is in it; then this phone is cleared.
+ */
+export async function deleteAccount(db: SQLiteDatabase) {
+  await syncNow(db); // a co-parent's last logs reach the family they stay with
+  const { error } = await client().functions.invoke('delete-account', { method: 'POST' });
+  if (error) throw error;
+  await client().auth.signOut({ scope: 'local' }); // the account is gone, so there is no server session to end
+  stopSync();
+  await wipeLocal(db);
+  deleteAllPhotos();
 }
 
 export const accountsAvailable = supabase !== null;

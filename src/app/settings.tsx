@@ -1,9 +1,16 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { Radius, Spacing } from '@/constants/theme';
-import { setPreference, usePreferences, type Preferences } from '@/features/settings/preferences';
+import { deleteAccount, useSession } from '@/features/account/auth';
+import { shareCsv } from '@/features/export/export';
+import { useMembers } from '@/features/household/household';
+import { setPreference, useFormat, usePreferences, type Preferences } from '@/features/settings/preferences';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Units, time format and appearance. Per device, never synced: each caregiver picks their own (UX step 1). */
@@ -55,7 +62,62 @@ export default function SettingsScreen() {
       <ThemedText type="footnote" themeColor="textSecondary">
         These choices apply to this phone only. Automatic follows the light or dark setting on your iPhone.
       </ThemedText>
+
+      <YourData />
     </ScrollView>
+  );
+}
+
+/** Export every log as CSV (AC-15), and delete the account (AC-16). */
+function YourData() {
+  const db = useSQLiteContext();
+  const theme = useTheme();
+  const fmt = useFormat();
+  const session = useSession();
+  const members = useMembers() ?? [];
+  const [busy, setBusy] = useState(false);
+
+  const exportCsv = () => shareCsv(db, fmt).catch(() => Alert.alert("Couldn't export", 'Please try again.'));
+
+  async function remove() {
+    setBusy(true);
+    try {
+      await deleteAccount(db);
+      router.replace('/');
+    } catch {
+      setBusy(false);
+      Alert.alert("Couldn't delete your account", 'Nothing was deleted. Check your connection and try again.');
+    }
+  }
+
+  const confirmDelete = () => {
+    const other = members.find((m) => m.userId !== session?.user.id);
+    Alert.alert(
+      'Delete your account?',
+      other
+        ? `The family's logs stay with ${other.displayName}, who becomes the owner if you were. They'll be removed from this phone. This can't be undone.`
+        : "All your logs will be deleted from BabyTrack's servers and from this phone. This can't be undone. You can export them first.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Export first', onPress: exportCsv },
+        { text: 'Delete', style: 'destructive', onPress: remove },
+      ],
+    );
+  };
+
+  return (
+    <>
+      <ThemedText type="headline" accessibilityRole="header">
+        Your data
+      </ThemedText>
+      <View style={[styles.card, { backgroundColor: theme.card }]}>
+        <Button label="Export all logs (CSV)" variant="secondary" disabled={busy} onPress={exportCsv} />
+        {session && <Button label="Delete account" variant="text" disabled={busy} onPress={confirmDelete} />}
+      </View>
+      <ThemedText type="footnote" themeColor="textSecondary">
+        The export has every log of every child, in your units and local times, and opens in Numbers or Excel.
+      </ThemedText>
+    </>
   );
 }
 

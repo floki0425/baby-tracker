@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Radius, Spacing } from '@/constants/theme';
 import { useSession } from '@/features/account/auth';
+import { shareCsv } from '@/features/export/export';
 import {
   createAndShareInvite,
   leaveHousehold,
@@ -20,6 +21,7 @@ import {
   type PendingInvite,
 } from '@/features/household/household';
 import { MAX_CAREGIVERS } from '@/features/household/join-plan';
+import { useFormat } from '@/features/settings/preferences';
 import { useTheme } from '@/hooks/use-theme';
 
 const expiry = (iso: string) => new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short' });
@@ -33,6 +35,7 @@ export function Caregivers() {
   const theme = useTheme();
   const session = useSession();
   const members = useMembers() ?? [];
+  const fmt = useFormat();
   const [invite, setInvite] = useState<PendingInvite | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -76,10 +79,11 @@ export function Caregivers() {
       { text: 'Transfer', onPress: () => act(() => transferOwnership(db, m.id), "Couldn't transfer ownership") },
     ]);
 
-  // shortcut: CG-3 offers a CSV export before leaving; that arrives with export in item 16.
+  // CG-3: an export first, since the family's logs leave this phone.
   const leave = () =>
     Alert.alert('Leave this family?', "Your logs stay with the family. Its logs will be removed from this phone, and you'll start fresh.", [
       { text: 'Cancel', style: 'cancel' },
+      { text: 'Export first', onPress: () => act(() => shareCsv(db, fmt), "Couldn't export") },
       { text: 'Leave', style: 'destructive', onPress: () => act(() => leaveHousehold(db), "Couldn't leave the family") },
     ]);
 

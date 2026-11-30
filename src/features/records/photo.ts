@@ -21,6 +21,13 @@ export async function pickPhoto(): Promise<string | null> {
 
 export const photoUri = (name: string) => new File(photos(), name).uri;
 
+/** Every milestone photo on this phone, for account deletion. Best effort, like deletePhoto. */
+export function deleteAllPhotos() {
+  try {
+    photos().delete();
+  } catch {}
+}
+
 /** Best effort: a missing file is already gone. */
 export function deletePhoto(name: string) {
   try {
