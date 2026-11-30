@@ -13,6 +13,7 @@ import { SignIn } from '@/features/account/sign-in';
 import { useChildren } from '@/features/children/use-children';
 import { joinHousehold, previewInvite, useMembers, type InvitePreview } from '@/features/household/household';
 import { defaultChoices, inviteError, slotsLeft, type ChildChoice } from '@/features/household/join-plan';
+import { ROLE_DETAILS, ROLE_LABELS } from '@/features/household/permissions';
 import { useTheme } from '@/hooks/use-theme';
 import { holdSync, syncNow } from '@/sync/engine';
 
@@ -75,7 +76,7 @@ export default function JoinScreen() {
     );
   else if (!preview) body = <ThemedText type="body">Checking the invite…</ThemedText>;
   else if (preview.own) body = <ThemedText type="body">This is your own invite. Share it with your partner.</ThemedText>;
-  else if (preview.full) body = <ThemedText type="body">This family already has 2 caregivers.</ThemedText>;
+  else if (preview.full) body = <ThemedText type="body">This family has no caregiver slots left.</ThemedText>;
   else body = <Ready code={code} preview={preview} userId={session.user.id} />;
 
   return (
@@ -95,7 +96,7 @@ function Ready({ code, preview, userId }: { code: string; preview: InvitePreview
   const [busy, setBusy] = useState(false);
 
   const theirs = preview.children;
-  const choices = { ...defaultChoices(mine, theirs), ...overrides };
+  const choices = { ...defaultChoices(mine, theirs, preview.role), ...overrides };
   const displayName = name ?? (me && me.displayName !== 'Me' ? me.displayName : '');
   const family = names(theirs);
 
@@ -124,15 +125,25 @@ function Ready({ code, preview, userId }: { code: string; preview: InvitePreview
       <ThemedText type="title2" accessibilityRole="header">
         {preview.inviter} invited you to {family} family
       </ThemedText>
+      {preview.role !== 'coparent' && (
+        <ThemedText type="body">
+          You&apos;ll join as {ROLE_LABELS[preview.role]}: {ROLE_DETAILS[preview.role].toLowerCase()}.
+        </ThemedText>
+      )}
       <TextField label="Your name, as the family will see it" value={displayName} onChangeText={setName} maxLength={100} autoCapitalize="words" autoComplete="name" />
 
-      {mine.length > 0 && (
+      {mine.length > 0 && preview.role === 'viewer' && (
+        <ThemedText type="body" themeColor="textSecondary">
+          View-only caregivers don&apos;t bring logs, so the logs on this phone will be removed. Export them first from Family, then Settings, if you want a copy.
+        </ThemedText>
+      )}
+      {mine.length > 0 && preview.role !== 'viewer' && (
         <>
           <ThemedText type="headline">Logs already on this phone</ThemedText>
           {mine.map((child) => {
             const choice = choices[child.id];
             const set = (c: ChildChoice) => setOverrides((o) => ({ ...o, [child.id]: c }));
-            const canSeparate = choice?.kind === 'separate' || slotsLeft(theirs, choices) > 0;
+            const canSeparate = preview.role === 'coparent' && (choice?.kind === 'separate' || slotsLeft(theirs, choices) > 0);
             return (
               <View key={child.id} style={[styles.card, { backgroundColor: theme.card }]} accessibilityLabel={`What to do with ${child.name}'s logs`}>
                 <ThemedText type="body">{child.name}</ThemedText>

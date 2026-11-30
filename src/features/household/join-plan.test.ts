@@ -13,6 +13,10 @@ test('with no slot left, an unmatched child merges into their first child', () =
   expect(defaultChoices([{ id: 'c1', name: 'Cal' }], theirs)).toEqual({ c1: { kind: 'merge', into: 'ava' } });
   expect(slotsLeft(theirs, {})).toBe(0);
   expect(defaultChoices([{ id: 'c1', name: 'Cal' }], [])).toEqual({ c1: { kind: 'separate' } });
+  // A logger can't add a child, and a view-only caregiver brings nothing (caregiver roles, R2).
+  expect(defaultChoices([{ id: 'c1', name: 'Cal' }], theirs, 'logger')).toEqual({ c1: { kind: 'merge', into: 'ava' } });
+  expect(defaultChoices([{ id: 'c1', name: 'Cal' }], [], 'logger')).toEqual({ c1: { kind: 'leave' } });
+  expect(defaultChoices([{ id: 'a1', name: 'Ava' }], theirs, 'viewer')).toEqual({ a1: { kind: 'leave' } });
 });
 
 let n = 0;

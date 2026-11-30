@@ -14,13 +14,14 @@ import {
   pendingInvite,
   removeMember,
   revokeInvite,
+  setMemberRole,
   shareInviteAgain,
   transferOwnership,
   useMembers,
   type Member,
   type PendingInvite,
 } from '@/features/household/household';
-import { MAX_CAREGIVERS } from '@/features/household/join-plan';
+import { INVITE_ROLES, ROLE_DETAILS, ROLE_LABELS, type InviteRole } from '@/features/household/permissions';
 import { useFormat } from '@/features/settings/preferences';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -43,7 +44,7 @@ export function Caregivers() {
   const me = members.find((m) => m.userId === userId) ?? null;
   const isOwner = !session || me?.role === 'owner'; // before sign-in, this phone's parent is the owner
   const others = members.filter((m) => m !== me && !(m.role === 'owner' && !session));
-  const canInvite = isOwner && members.length < MAX_CAREGIVERS;
+  const canInvite = isOwner; // the server decides whether a slot is left (household_full)
 
   const refresh = useCallback(() => {
     if (userId && canInvite) pendingInvite().then(setInvite, () => setInvite(null));
@@ -62,10 +63,20 @@ export function Caregivers() {
     }
   }
 
+  // One question: what they can do. The invite carries it, so they join with it (caregiver roles, R2).
+  const pickRole = (title: string, onPick: (role: InviteRole) => void) =>
+    Alert.alert(title, INVITE_ROLES.map((r) => `${ROLE_LABELS[r]}: ${ROLE_DETAILS[r]}`).join('\n'), [
+      ...INVITE_ROLES.map((r) => ({ text: ROLE_LABELS[r], onPress: () => onPick(r) })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+
   const invitePress = () => {
     if (!session) return router.push('/account'); // sharing needs an account (UX step 2)
-    act(() => createAndShareInvite(db), "Couldn't create an invite");
+    pickRole('Invite as', (role) => act(() => createAndShareInvite(db, role), "Couldn't create an invite"));
   };
+
+  const changeAccess = (m: Member) =>
+    pickRole(`What can ${m.displayName} do?`, (role) => act(() => setMemberRole(db, m.id, role), "Couldn't change their access"));
 
   const remove = (m: Member) =>
     Alert.alert(`Remove ${m.displayName}?`, `Their logs stay in the family. ${m.displayName} will no longer see the family on their phone.`, [
@@ -88,13 +99,13 @@ export function Caregivers() {
     ]);
 
   const row = (m: Member, you: boolean) => (
-    <View key={m.id} accessible accessibilityLabel={`${m.displayName}, ${m.role === 'owner' ? 'owner' : 'co-parent'}${you ? ', you' : ''}`}>
+    <View key={m.id} accessible accessibilityLabel={`${m.displayName}, ${ROLE_LABELS[m.role]}${you ? ', you' : ''}`}>
       <ThemedText type="headline">
         {m.displayName}
         {you ? ' (you)' : ''}
       </ThemedText>
       <ThemedText type="subhead" themeColor="textSecondary">
-        {m.role === 'owner' ? 'Owner' : 'Co-parent'}
+        {ROLE_LABELS[m.role]}
       </ThemedText>
     </View>
   );
@@ -107,6 +118,7 @@ export function Caregivers() {
           {row(m, false)}
           {isOwner && session && (
             <View style={styles.actions}>
+              <Button label="Change access" variant="text" disabled={busy} onPress={() => changeAccess(m)} />
               <Button label="Make owner" variant="text" disabled={busy} onPress={() => transfer(m)} />
               <Button label="Remove" variant="text" disabled={busy} onPress={() => remove(m)} />
             </View>
@@ -127,8 +139,8 @@ export function Caregivers() {
           <Button label="Invite caregiver" variant="secondary" disabled={busy} onPress={invitePress} />
         ))}
 
-      {session && me?.role === 'coparent' && <Button label="Leave family" variant="text" disabled={busy} onPress={leave} />}
-      {members.length < MAX_CAREGIVERS && <Button label="I have an invite code" variant="text" onPress={() => router.push('/join')} />}
+      {session && me && me.role !== 'owner' && <Button label="Leave family" variant="text" disabled={busy} onPress={leave} />}
+      {members.length < 2 && <Button label="I have an invite code" variant="text" onPress={() => router.push('/join')} />}
     </View>
   );
 }
@@ -136,5 +148,5 @@ export function Caregivers() {
 const styles = StyleSheet.create({
   card: { padding: Spacing[16], borderRadius: Radius.lg, gap: Spacing[12] },
   member: { gap: Spacing[4] },
-  actions: { flexDirection: 'row', gap: Spacing[8] },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
 });

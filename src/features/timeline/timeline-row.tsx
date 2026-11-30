@@ -26,7 +26,8 @@ export function TimelineRow({
   by,
 }: {
   entry: Entry;
-  onDelete: (entry: Entry) => void;
+  /** Left out when this caregiver may not delete it (caregiver roles). */
+  onDelete?: (entry: Entry) => void;
   showDate?: boolean;
   /** Who logged it, as initials; given only when the household has 2 caregivers (decision T3). */
   by?: string;
@@ -49,13 +50,14 @@ export function TimelineRow({
     <ReanimatedSwipeable
       friction={2}
       rightThreshold={40}
+      enabled={!!onDelete}
       renderRightActions={(_progress, _translation, swipeable) => (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Delete ${title}`}
           onPress={() => {
             swipeable.close();
-            onDelete(entry);
+            onDelete?.(entry);
           }}
           style={[styles.delete, { backgroundColor: theme.primary }]}>
           <ThemedText type="headline" themeColor="textOnPrimary">
@@ -66,8 +68,8 @@ export function TimelineRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${detail}, ${time}${entry.note ? ', has a note' : ''}${photo ? ', has a photo' : ''}${unsynced ? ', not backed up yet' : ''}${by ? `, logged by ${by}` : ''}. Open`}
-        accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
-        onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete(entry)}
+        accessibilityActions={onDelete ? [{ name: 'delete', label: 'Delete' }] : []}
+        onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete?.(entry)}
         onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
         style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.selected : theme.canvas }]}>
         <ThemedText type="subhead" themeColor="textSecondary" style={styles.time}>

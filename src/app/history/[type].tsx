@@ -13,6 +13,7 @@ import { GrowthChart } from '@/features/records/growth-chart';
 import { isRecordType, RECORD_TITLES, type RecordType } from '@/features/records/records';
 import { TimelineRow } from '@/features/timeline/timeline-row';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
+import { usePermissions } from '@/features/household/use-permissions';
 import { useTheme } from '@/hooks/use-theme';
 
 const EMPTY: Record<RecordType, string> = {
@@ -28,6 +29,7 @@ export default function HistoryScreen() {
   const theme = useTheme();
   const child = useSelectedChild();
   const onDelete = useDeleteEntry();
+  const { canLog, canEdit } = usePermissions();
   const childId = child?.id;
   const entries = useLiveQuery(
     'entries',
@@ -46,10 +48,10 @@ export default function HistoryScreen() {
         contentInsetAdjustmentBehavior="automatic"
         data={entries ?? []}
         keyExtractor={(e) => e.id}
-        renderItem={({ item }) => <TimelineRow entry={item} onDelete={onDelete} showDate />}
+        renderItem={({ item }) => <TimelineRow entry={item} onDelete={canEdit(item) ? onDelete : undefined} showDate />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Button label={`Log ${RECORD_TITLES[type].log.toLowerCase()}`} onPress={() => router.push(`/log/${type}`)} />
+            {canLog && <Button label={`Log ${RECORD_TITLES[type].log.toLowerCase()}`} onPress={() => router.push(`/log/${type}`)} />}
             {type === 'growth' && entries && entries.length > 0 && <GrowthChart entries={entries} />}
           </View>
         }

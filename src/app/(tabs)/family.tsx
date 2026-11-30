@@ -9,11 +9,13 @@ import { MAX_CHILDREN } from '@/db/repositories/children';
 import { useSession } from '@/features/account/auth';
 import { useChildren } from '@/features/children/use-children';
 import { Caregivers } from '@/features/household/caregivers';
+import { usePermissions } from '@/features/household/use-permissions';
 import { useTheme } from '@/hooks/use-theme';
 import { ageLabel, toDateKey } from '@/lib/time';
 
 export default function FamilyScreen() {
   const theme = useTheme();
+  const { fullAccess } = usePermissions();
   const children = useChildren() ?? [];
   const session = useSession();
   const today = toDateKey(new Date());
@@ -33,7 +35,8 @@ export default function FamilyScreen() {
               <Pressable
                 key={child.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${child.name}, ${age}. Edit`}
+                accessibilityLabel={`${child.name}, ${age}${fullAccess ? '. Edit' : ''}`}
+                disabled={!fullAccess}
                 onPress={() => router.push({ pathname: '/child/[id]', params: { id: child.id } })}
                 style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.selected }]}>
                 <View style={[styles.avatar, { backgroundColor: theme[child.colour as ThemeColor] ?? theme.primary }]}>
@@ -47,14 +50,16 @@ export default function FamilyScreen() {
                     {age}
                   </ThemedText>
                 </View>
-                <ThemedText type="body" themeColor="textSecondary">
-                  Edit
-                </ThemedText>
+                {fullAccess && (
+                  <ThemedText type="body" themeColor="textSecondary">
+                    Edit
+                  </ThemedText>
+                )}
               </Pressable>
             );
           })}
         </View>
-        {children.length < MAX_CHILDREN && (
+        {fullAccess && children.length < MAX_CHILDREN && (
           <Button label="Add child" variant="secondary" onPress={() => router.push('/add-child')} />
         )}
 

@@ -15,6 +15,7 @@ import { ChildHeader } from '@/features/children/child-header';
 import { useChildren, useSelectedChild } from '@/features/children/use-children';
 import { StillGoingCard } from '@/features/logging/still-going-card';
 import { TimerCard } from '@/features/logging/timer-card';
+import { usePermissions } from '@/features/household/use-permissions';
 import { isForgotten, type Timer } from '@/features/logging/timers';
 import { useRunningTimers } from '@/features/logging/use-running-timers';
 import { durationLabel, entryDetail } from '@/features/timeline/describe';
@@ -62,6 +63,7 @@ export default function TodayScreen() {
   const lastDiaper = useLast(childId, DIAPERS);
   const lastSleep = useLast(childId, SLEEPS);
   const timers = useRunningTimers(childId);
+  const { canLog, canEdit } = usePermissions();
 
   if (!children) return null;
   if (!child) return <Redirect href="/welcome" />;
@@ -75,8 +77,8 @@ export default function TodayScreen() {
 
         {timers.map((t) => (
           <View key={t.id} style={styles.timer}>
-            {isForgotten(t, now) && <StillGoingCard timer={t} now={now} />}
-            <TimerCard timer={t} />
+            {isForgotten(t, now) && canEdit(t) && <StillGoingCard timer={t} now={now} />}
+            <TimerCard timer={t} canStop={canEdit(t)} />
           </View>
         ))}
 
@@ -86,18 +88,25 @@ export default function TodayScreen() {
           {!running('sleep') && <StatusCard title="Sleep" tracker="sleep" onPress={() => openHistory('Sleep')} {...sleepCard(lastSleep, now)} />}
         </View>
 
-        {lastFeed === null && lastDiaper === null && lastSleep === null && timers.length === 0 && (
+        {canLog && lastFeed === null && lastDiaper === null && lastSleep === null && timers.length === 0 && (
           <View style={[styles.hint, { backgroundColor: theme.selected }]}>
             <ThemedText type="body">Tap a button below to log your first entry.</ThemedText>
           </View>
         )}
 
+        {!canLog && (
+          <ThemedText type="subhead" themeColor="textSecondary">
+            You can see this family&apos;s logs. To log, ask the owner to change your access in Family.
+          </ThemedText>
+        )}
+        {canLog && (
         <View style={styles.grid}>
           <QuickLogButton label="Feed" tracker="feed" a11y={`Log a feed for ${child.name}`} onPress={() => router.push('/log/feed')} />
           <QuickLogButton label="Diaper" tracker="diaper" a11y={`Log a diaper for ${child.name}`} onPress={() => router.push('/log/diaper')} />
           <QuickLogButton label="Sleep" tracker="sleep" a11y={`Log sleep for ${child.name}`} onPress={() => router.push('/log/sleep')} />
           <QuickLogButton label="Pump" tracker="pump" a11y="Log a pump session" onPress={() => router.push('/log/pump')} />
         </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

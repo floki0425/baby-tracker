@@ -25,6 +25,7 @@ import { useFormat } from '@/features/settings/preferences';
 import { entryDetail, entryTitle } from '@/features/timeline/describe';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
 import { useNow } from '@/hooks/use-now';
+import { usePermissions } from '@/features/household/use-permissions';
 import { useTheme } from '@/hooks/use-theme';
 import { momentLabel } from '@/lib/time';
 
@@ -33,9 +34,32 @@ export default function EntrySheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const entry = useLiveQuery('entries', useCallback((db: SQLiteDatabase) => getEntry(db, id), [id]));
   // Remount the form when someone else's edit lands, so it never saves over a newer version.
+  const { canEdit } = usePermissions();
   if (!entry) return null;
+  if (!canEdit(entry)) return <ReadOnlyEntry entry={entry} />;
   if (isRecord(entry)) return <RecordSheet key={entry.updatedAt} type={entry.type} existing={entry} />;
   return <EntryForm key={entry.updatedAt} entry={entry} />;
+}
+
+/** For a caregiver who may not change this log (a logger viewing someone else's, or view-only). */
+function ReadOnlyEntry({ entry }: { entry: Entry }) {
+  const theme = useTheme();
+  const now = useNow();
+  const fmt = useFormat();
+  const members = useMembers() ?? [];
+  return (
+    <ScrollView style={{ backgroundColor: theme.sheet }} contentContainerStyle={styles.content}>
+      <ThemedText type="title2" accessibilityRole="header">
+        {entryTitle(entry)}
+      </ThemedText>
+      <ThemedText type="body">{entryDetail(entry, fmt)}</ThemedText>
+      <ThemedText type="body">{momentLabel(entry.startedAt, now, fmt.units.hour12)}</ThemedText>
+      {entry.note && <ThemedText type="body">{entry.note}</ThemedText>}
+      <ThemedText type="footnote" themeColor="textSecondary">
+        {[attribution(entry, members), 'Only the owner, co-parents and the person who logged it can change it.'].filter(Boolean).join(' · ')}
+      </ThemedText>
+    </ScrollView>
+  );
 }
 
 function EntryForm({ entry }: { entry: Entry }) {

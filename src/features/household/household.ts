@@ -4,6 +4,7 @@ import { Share } from 'react-native';
 
 import { useLiveQuery } from '@/db/use-live-query';
 import { cleanInviteCode, rehome, type ChildChoice } from '@/features/household/join-plan';
+import type { InviteRole, Role } from '@/features/household/permissions';
 import { supabase } from '@/lib/supabase';
 import { getState, holdSync, setState, syncNow, whenIdle, wipeLocal } from '@/sync/engine';
 import { SYNCED_TABLES } from '@/sync/rows';
@@ -24,7 +25,7 @@ async function rpc<T>(name: string, args?: Record<string, unknown>): Promise<T> 
 export interface Member {
   id: string;
   displayName: string;
-  role: 'owner' | 'coparent';
+  role: Role;
   userId: string | null;
 }
 
@@ -85,8 +86,8 @@ const inviteMessage = (code: string) =>
  * Creates an invite and opens the share sheet. The code is kept on this phone so Share again
  * works; the server only stores its hash.
  */
-export async function createAndShareInvite(db: SQLiteDatabase): Promise<void> {
-  const [invite] = await rpc<{ id: string; code: string; expires_at: string }[]>('create_invite');
+export async function createAndShareInvite(db: SQLiteDatabase, role: InviteRole = 'coparent'): Promise<void> {
+  const [invite] = await rpc<{ id: string; code: string; expires_at: string }[]>('create_invite', { p_role: role });
   await setState(db, 'invite', JSON.stringify({ id: invite.id, code: invite.code }));
   await Share.share({ message: inviteMessage(invite.code) });
 }
@@ -104,6 +105,11 @@ export const revokeInvite = (id: string) => rpc<void>('revoke_invite', { p_invit
 
 export async function removeMember(db: SQLiteDatabase, memberId: string) {
   await rpc<void>('remove_member', { p_member: memberId });
+  await syncNow(db);
+}
+
+export async function setMemberRole(db: SQLiteDatabase, memberId: string, role: InviteRole) {
+  await rpc<void>('set_member_role', { p_member: memberId, p_role: role });
   await syncNow(db);
 }
 
@@ -127,6 +133,7 @@ export interface InvitePreview {
   inviter: string;
   own: boolean;
   full: boolean;
+  role: InviteRole;
   children: { id: string; name: string; birthDate: string }[];
 }
 
@@ -137,6 +144,7 @@ export async function previewInvite(code: string): Promise<InvitePreview> {
     inviter: string;
     own: boolean;
     full: boolean;
+    role?: InviteRole;
     children: { id: string; name: string; birth_date: string }[];
   }>('invite_preview', { code: cleanInviteCode(code) });
   return {
@@ -145,6 +153,7 @@ export async function previewInvite(code: string): Promise<InvitePreview> {
     inviter: p.inviter,
     own: p.own,
     full: p.full,
+    role: p.role ?? 'coparent',
     children: p.children.map((c) => ({ id: c.id, name: c.name, birthDate: c.birth_date })),
   };
 }
@@ -182,8 +191,8 @@ export async function joinHousehold(
         household, args.preview.ownerMemberId, args.preview.ownerMemberId,
       ]);
       await db.runAsync(
-        "INSERT INTO household_members (id, household_id, user_id, display_name, role, updated_at, updated_by, dirty) VALUES (?, ?, ?, ?, 'coparent', 0, ?, 0)",
-        [member, household, args.userId, args.displayName.trim() || 'Co-parent', member],
+        "INSERT INTO household_members (id, household_id, user_id, display_name, role, updated_at, updated_by, dirty) VALUES (?, ?, ?, ?, ?, 0, ?, 0)",
+        [member, household, args.userId, args.displayName.trim() || 'Caregiver', args.preview.role, member],
       );
       for (const [table, rows] of [['children', moved.children], ['entries', moved.entries], ['stash_items', moved.stash]] as const) {
         for (const row of rows) {

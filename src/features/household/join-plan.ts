@@ -3,7 +3,6 @@
 type Row = Record<string, unknown>;
 type Id = string;
 
-export const MAX_CAREGIVERS = 2;
 const MAX_CHILDREN = 2;
 
 export type ChildChoice = { kind: 'merge'; into: Id } | { kind: 'separate' } | { kind: 'leave' };
@@ -18,13 +17,17 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 export const slotsLeft = (theirs: ChildLite[], choices: Record<Id, ChildChoice>) =>
   MAX_CHILDREN - theirs.length - Object.values(choices).filter((c) => c.kind === 'separate').length;
 
-/** Sensible defaults: the same name merges; otherwise a separate child while a slot is free; otherwise merge into their first. */
-export function defaultChoices(mine: ChildLite[], theirs: ChildLite[]): Record<Id, ChildChoice> {
+/**
+ * Sensible defaults: the same name merges; otherwise a separate child while a slot is free; otherwise
+ * merge into their first. Only full access adds children, and a view-only caregiver brings nothing.
+ */
+export function defaultChoices(mine: ChildLite[], theirs: ChildLite[], role: 'coparent' | 'logger' | 'viewer' = 'coparent'): Record<Id, ChildChoice> {
   const choices: Record<Id, ChildChoice> = {};
   for (const child of mine) {
     const match = theirs.find((t) => same(t.name, child.name));
-    if (match) choices[child.id] = { kind: 'merge', into: match.id };
-    else if (slotsLeft(theirs, choices) > 0) choices[child.id] = { kind: 'separate' };
+    if (role === 'viewer') choices[child.id] = { kind: 'leave' };
+    else if (match) choices[child.id] = { kind: 'merge', into: match.id };
+    else if (role === 'coparent' && slotsLeft(theirs, choices) > 0) choices[child.id] = { kind: 'separate' };
     else choices[child.id] = theirs[0] ? { kind: 'merge', into: theirs[0].id } : { kind: 'leave' };
   }
   return choices;
@@ -91,7 +94,7 @@ export function inviteError(message: string): string {
   if (message.includes('BT_INVITE_INVALID')) return "That code doesn't match an invite. Check it and try again.";
   if (message.includes('BT_INVITE_EXPIRED')) return 'This invite has expired or was already used. Ask for a new one.';
   if (message.includes('BT_OWN_INVITE')) return 'This is your own invite. Share it with your partner.';
-  if (message.includes('BT_HOUSEHOLD_FULL')) return 'This family already has 2 caregivers.';
+  if (message.includes('BT_HOUSEHOLD_FULL')) return 'This family has no caregiver slots left.';
   if (message.includes('BT_HAS_HOUSEHOLD')) return 'You share another family with someone. Leave it first, from Family.';
   return "Couldn't join just now. Check your connection and try again.";
 }

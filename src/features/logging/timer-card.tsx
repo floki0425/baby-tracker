@@ -12,7 +12,8 @@ import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Phase 3 timer card on Today: tinted so a running timer stands out; tap to open, Stop to finish. */
-export function TimerCard({ timer }: { timer: Timer }) {
+/** `canStop` is false for a caregiver who may not change this timer (caregiver roles). */
+export function TimerCard({ timer, canStop = true }: { timer: Timer; canStop?: boolean }) {
   const theme = useTheme();
   const large = useLargeText();
   const now = useNow(1000); // ticks here only, so the rest of Today doesn't re-render every second
@@ -32,7 +33,7 @@ export function TimerCard({ timer }: { timer: Timer }) {
           {clock}
         </ThemedText>
       </Pressable>
-      <Button label="Stop" onPress={() => stop(timer)} />
+      {canStop && <Button label="Stop" onPress={() => stop(timer)} />}
     </View>
   );
 }

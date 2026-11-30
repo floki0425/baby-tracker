@@ -35,7 +35,7 @@ const strOrNull = (v: unknown) => v === null || typeof v === 'string';
 /** Per-table checks for rows from the server: the app is the trust boundary for JSON details (D1). */
 const VALID: Record<SyncedTable, (r: Row) => boolean> = {
   households: (r) => str(r.owner_member_id),
-  household_members: (r) => str(r.household_id) && strOrNull(r.user_id) && str(r.display_name) && (r.role === 'owner' || r.role === 'coparent'),
+  household_members: (r) => str(r.household_id) && strOrNull(r.user_id) && str(r.display_name) && ['owner', 'coparent', 'logger', 'viewer'].includes(r.role as string),
   children: (r) =>
     str(r.household_id) && str(r.name) && /^\d{4}-\d{2}-\d{2}$/.test(String(r.birth_date)) && strOrNull(r.due_date) && str(r.colour) && numOrNull(r.archived_at),
   stash_items: (r) =>

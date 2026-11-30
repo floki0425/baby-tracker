@@ -8,12 +8,14 @@ import { Icon } from '@/components/ui/icon';
 import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
 import { MAX_CHILDREN } from '@/db/repositories/children';
 import { selectChild, useChildren, useSelectedChild } from '@/features/children/use-children';
+import { usePermissions } from '@/features/household/use-permissions';
 import { useTheme } from '@/hooks/use-theme';
 import { ageLabel, toDateKey } from '@/lib/time';
 
 /** Child switcher sheet: picking a child switches every tab at once (UX plan, rule 1). */
 export default function ChildSwitcher() {
   const theme = useTheme();
+  const { fullAccess } = usePermissions();
   const children = useChildren() ?? [];
   const selected = useSelectedChild();
   const today = toDateKey(new Date());
@@ -55,7 +57,7 @@ export default function ChildSwitcher() {
           );
         })}
       </View>
-      {children.length < MAX_CHILDREN && <Button label="Add child" variant="secondary" onPress={() => router.replace('/add-child')} />}
+      {fullAccess && children.length < MAX_CHILDREN && <Button label="Add child" variant="secondary" onPress={() => router.replace('/add-child')} />}
     </ScrollView>
   );
 }

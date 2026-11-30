@@ -46,11 +46,11 @@ select throws_like(
 );
 select throws_like($$ select public.invite_preview('ZZZZZZ') $$, 'BT_INVITE_INVALID%', 'an unknown code is refused');
 
--- The household is full; Maya can't invite a third caregiver.
+-- From R2 (caregiver_roles), Maya can invite a third caregiver.
 reset role;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 set local role authenticated;
-select throws_like($$ select * from public.create_invite() $$, 'BT_HOUSEHOLD_FULL%', 'a third caregiver can''t be invited');
+select lives_ok($$ select * from public.create_invite() $$, 'a third caregiver can be invited');
 
 -- Maya removes Daniel: his log stays, and he reads nothing.
 select public.remove_member('bbbbbbbb-0000-4000-8000-000000000002');

@@ -100,6 +100,36 @@ async function link(db: SQLiteDatabase, userId: string): Promise<string | 'confl
   return household;
 }
 
+const PERMISSION_DENIED = '42501';
+
+/**
+ * A batch the server refused for this caregiver's role (for example, they were made view-only
+ * while offline): rows are retried one by one, and each refused row is undone on this phone. It
+ * is deleted, and a full pull brings back the server's copy if there is one. Without this, one
+ * refused row would stop every later sync.
+ */
+async function dropRefused(db: SQLiteDatabase, table: SyncedTable, rows: Row[]) {
+  const refused: string[] = [];
+  for (const r of rows) {
+    const { error } = await client().from(table).upsert(r, { onConflict: 'id' });
+    if (error?.code === PERMISSION_DENIED) refused.push(r.id as string);
+    else if (error) throw error;
+    else await db.runAsync(`UPDATE ${table} SET dirty = 0 WHERE id = ? AND updated_at = ? AND dirty = 1`, [r.id as string, r.updated_at as number]);
+  }
+  if (!refused.length) return;
+  console.warn(`sync: the server refused ${refused.length} ${table} change(s) for this caregiver's role; undoing them here`);
+  await db.withTransactionAsync(async () => {
+    // A refused child can't be deleted while its logs point at it; those logs were refused too, and
+    // children push first, so keep the child and only clear its flag. It returns to the server's copy on pull.
+    if (table === 'children') {
+      for (const id of refused) await db.runAsync('UPDATE children SET dirty = 0 WHERE id = ?', [id]);
+    } else {
+      for (const id of refused) await db.runAsync(`DELETE FROM ${table} WHERE id = ?`, [id]);
+    }
+    await db.runAsync("DELETE FROM sync_state WHERE key = 'cursor'");
+  });
+}
+
 /** Push: dirty rows, parents first, in batches; dirty clears only on rows unchanged since read. */
 async function push(db: SQLiteDatabase) {
   for (const table of SYNCED_TABLES) {
@@ -115,6 +145,10 @@ async function push(db: SQLiteDatabase) {
         }
       } else {
         const { error } = await client().from(table).upsert(up, { onConflict: 'id' });
+        if (error?.code === PERMISSION_DENIED) {
+          await dropRefused(db, table, up);
+          continue; // the refused rows are no longer dirty; read the batch again
+        }
         if (error) throw error;
       }
       await db.withTransactionAsync(async () => {

@@ -18,6 +18,7 @@ import { initials, useMembers } from '@/features/household/household';
 import { dayBounds, FILTERS, groupByDay } from '@/features/timeline/group';
 import { TimelineRow } from '@/features/timeline/timeline-row';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
+import { usePermissions } from '@/features/household/use-permissions';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { toDateKey } from '@/lib/time';
@@ -62,6 +63,7 @@ export default function TimelineScreen() {
   const child = useSelectedChild();
   const now = useNow();
   const onDelete = useDeleteEntry();
+  const { canLog, canEdit } = usePermissions();
   const members = useMembers() ?? [];
   const by = (id: string) => (members.length >= 2 ? initials(members.find((m) => m.id === id)?.displayName ?? '?') : undefined);
   const db = useSQLiteContext();
@@ -127,7 +129,7 @@ export default function TimelineScreen() {
                 <ChildHeader compact />
               </View>
               <HeaderButton icon="calendar" label="Jump to a date" onPress={() => setPicking((p) => !p)} />
-              <HeaderButton icon="plus" label="Log something" onPress={openLogMenu} />
+              {canLog && <HeaderButton icon="plus" label="Log something" onPress={openLogMenu} />}
             </View>
             <ThemedText type="titleLarge" accessibilityRole="header">
               Timeline
@@ -188,7 +190,7 @@ export default function TimelineScreen() {
             </ThemedText>
           ) : null
         }
-        renderItem={({ item }) => <TimelineRow entry={item} onDelete={onDelete} by={by(item.createdBy)} />}
+        renderItem={({ item }) => <TimelineRow entry={item} onDelete={canEdit(item) ? onDelete : undefined} by={by(item.createdBy)} />}
         onEndReachedThreshold={0.5}
         onEndReached={() => {
           if (entries && entries.length >= limit) setLimit((l) => l + PAGE);

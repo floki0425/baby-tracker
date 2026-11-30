@@ -42,6 +42,19 @@ CREATE TABLE stash_items (
 );
 CREATE TABLE sync_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `,
+  // 2: caregiver roles (R2). SQLite can't change a CHECK, so the table is rebuilt; nothing references it.
+  `
+CREATE TABLE household_members_new (
+  id TEXT PRIMARY KEY, household_id TEXT NOT NULL REFERENCES households(id),
+  user_id TEXT,
+  display_name TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('owner','coparent','logger','viewer')),
+  updated_at INTEGER NOT NULL, updated_by TEXT NOT NULL, deleted_at INTEGER,
+  dirty INTEGER NOT NULL DEFAULT 1
+);
+INSERT INTO household_members_new SELECT id, household_id, user_id, display_name, role, updated_at, updated_by, deleted_at, dirty FROM household_members;
+DROP TABLE household_members;
+ALTER TABLE household_members_new RENAME TO household_members;
+`,
 ];
 
 type MigratableDb = Pick<SQLiteDatabase, 'execAsync' | 'getFirstAsync' | 'withTransactionAsync'>;

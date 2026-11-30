@@ -18,6 +18,7 @@ import { asTimer, discardTimer, timerElapsed, timerNoun, type Timer } from '@/fe
 import { useStopTimer } from '@/features/logging/use-stop-timer';
 import { durationLabel } from '@/features/timeline/describe';
 import { useNow } from '@/hooks/use-now';
+import { usePermissions } from '@/features/household/use-permissions';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Full-screen active timer. Swiping down hides it; the timer keeps running and stays on Today. */
@@ -26,11 +27,12 @@ export default function TimerScreen() {
   const theme = useTheme();
   const entry = useLiveQuery('entries', useCallback((db: SQLiteDatabase) => getEntry(db, id), [id]));
   const timer = asTimer(entry);
+  const { canEdit } = usePermissions();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]}>
       {timer ? (
-        <RunningTimer timer={timer} />
+        <RunningTimer timer={timer} canChange={canEdit(timer)} />
       ) : entry !== undefined ? (
         <View style={styles.ended}>
           <ThemedText type="title2">This timer has ended</ThemedText>
@@ -41,7 +43,8 @@ export default function TimerScreen() {
   );
 }
 
-function RunningTimer({ timer }: { timer: Timer }) {
+/** `canChange` is false for a caregiver who may not change this timer: it is shown, not controlled. */
+function RunningTimer({ timer, canChange }: { timer: Timer; canChange: boolean }) {
   const db = useSQLiteContext();
   const now = useNow(1000);
   const child = useSelectedChild();
@@ -73,6 +76,7 @@ function RunningTimer({ timer }: { timer: Timer }) {
         {timer.type === 'breastfeed' && <FeedSides feed={timer} now={now} />}
       </View>
 
+      {canChange && (
       <View style={styles.buttons}>
         <Button
           label="Discard"
@@ -87,6 +91,7 @@ function RunningTimer({ timer }: { timer: Timer }) {
         {timer.type === 'breastfeed' && <FeedButtons feed={timer} />}
         <Button label="Stop and save" onPress={() => stop(timer, { after: router.back })} />
       </View>
+      )}
     </ScrollView>
   );
 }

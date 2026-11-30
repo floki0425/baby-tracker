@@ -19,6 +19,7 @@ import { allowAlerts } from '@/features/logging/stash-notify';
 import { setPreference, useFormat, usePreferences } from '@/features/settings/preferences';
 import { summaryStart } from '@/features/summary/summary';
 import { useNow } from '@/hooks/use-now';
+import { usePermissions } from '@/features/household/use-permissions';
 import { useTheme } from '@/hooks/use-theme';
 import { agoLabel } from '@/lib/time';
 
@@ -35,6 +36,7 @@ export default function MilkStashScreen() {
   const showUndo = useUndoToast();
   const fmt = useFormat();
   const prefs = usePreferences();
+  const { canLog } = usePermissions();
   const limits: StashLimits = { fridgeDays: prefs.fridgeDays, freezerMonths: prefs.freezerMonths };
   const stored = useLiveQuery('stash_items', listStoredStash);
   const from = summaryStart(now, 8); // the last 7 whole days and today; changes only at midnight
@@ -96,8 +98,8 @@ export default function MilkStashScreen() {
                 </ThemedText>
               )}
             </View>
-            <Button label="Use" variant="secondary" onPress={() => finish(item, 'used')} />
-            <Button label="Discard" variant="text" onPress={() => finish(item, 'discarded')} />
+            {canLog && <Button label="Use" variant="secondary" onPress={() => finish(item, 'used')} />}
+            {canLog && <Button label="Discard" variant="text" onPress={() => finish(item, 'discarded')} />}
           </View>
         )}
       />
