@@ -9,6 +9,7 @@ import type { Entry } from '@/db/types';
 import { photoUri } from '@/features/records/photo';
 import { useSession } from '@/features/account/auth';
 import { useFormat } from '@/features/settings/preferences';
+import { TrackerBadge } from '@/components/ui/tracker-badge';
 import { entryDetail, entryTitle, TRACKER } from '@/features/timeline/describe';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -72,7 +73,7 @@ export function TimelineRow({
         <ThemedText type="subhead" themeColor="textSecondary" style={styles.time}>
           {time}
         </ThemedText>
-        <View style={[styles.badge, { backgroundColor: theme[TRACKER[entry.type]] }]} />
+        <TrackerBadge tracker={TRACKER[entry.type]} size={28} />
         <View style={styles.text}>
           <ThemedText type="headline">{title}</ThemedText>
           <ThemedText type="subhead" themeColor="textSecondary">
@@ -106,7 +107,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing[8],
   },
   time: { width: 96 },
-  badge: { width: 28, height: 28, borderRadius: Radius.sm },
   text: { flex: 1 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   thumb: { width: 44, height: 44, borderRadius: Radius.sm },

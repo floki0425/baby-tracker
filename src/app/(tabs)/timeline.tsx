@@ -1,25 +1,61 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Alert, Platform, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Chip } from '@/components/ui/chip';
-import { Spacing } from '@/constants/theme';
+import { DateField } from '@/components/ui/date-field';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { Size, Spacing } from '@/constants/theme';
 import { listEntries } from '@/db/repositories/entries';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useSession } from '@/features/account/auth';
 import { ChildHeader } from '@/features/children/child-header';
 import { useSelectedChild } from '@/features/children/use-children';
 import { initials, useMembers } from '@/features/household/household';
-import { FILTERS, groupByDay } from '@/features/timeline/group';
+import { dayBounds, FILTERS, groupByDay } from '@/features/timeline/group';
 import { TimelineRow } from '@/features/timeline/timeline-row';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
+import { toDateKey } from '@/lib/time';
 import { syncNow } from '@/sync/engine';
 
 const PAGE = 200;
+
+// The "+" menu: every log sheet, in the order of the Trackers screen.
+const SHEETS = [
+  { label: 'Feed', href: '/log/feed' },
+  { label: 'Diaper', href: '/log/diaper' },
+  { label: 'Sleep', href: '/log/sleep' },
+  { label: 'Pump', href: '/log/pump' },
+  { label: 'Growth', href: '/log/growth' },
+  { label: 'Vaccination', href: '/log/vaccination' },
+  { label: 'Milestone', href: '/log/milestone' },
+] as const;
+
+function openLogMenu() {
+  const go = (i: number) => SHEETS[i] && router.push(SHEETS[i].href);
+  if (Platform.OS === 'ios') {
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title: 'Log', options: [...SHEETS.map((s) => s.label), 'Cancel'], cancelButtonIndex: SHEETS.length },
+      go,
+    );
+  } else {
+    // shortcut: Android alerts show 3 buttons at most; use a menu component for the Android release (item 30).
+    Alert.alert('Log', undefined, [...SHEETS.map((s, i) => ({ text: s.label, onPress: () => go(i) })), { text: 'Cancel', style: 'cancel' as const }]);
+  }
+}
+
+function HeaderButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.iconButton, pressed && { opacity: 0.6 }]}>
+      <Icon name={icon} size={24} color="link" />
+    </Pressable>
+  );
+}
 
 export default function TimelineScreen() {
   const theme = useTheme();
@@ -34,18 +70,37 @@ export default function TimelineScreen() {
   // Kept in this screen's state, so the filter is remembered until the app restarts.
   const [filter, setFilter] = useState(0);
   const [limit, setLimit] = useState(PAGE);
+  // Jump to a date: entries up to the end of the chosen day, until "Back to today".
+  const [picking, setPicking] = useState(false);
+  const [until, setUntil] = useState<string | null>(null);
+  const before = until ? dayBounds(until)[1] : null;
   const childId = child?.id;
   const types = FILTERS[filter].types;
+
+  // A status card on Today opens this tracker's history: the Timeline with its filter on.
+  // `at` changes on every tap, so the same card reapplies its filter; applied while rendering, once per tap.
+  const { filter: asked, at } = useLocalSearchParams<{ filter?: string; at?: string }>();
+  const [appliedAt, setAppliedAt] = useState<string>();
+  if (at !== appliedAt) {
+    setAppliedAt(at);
+    const i = FILTERS.findIndex((f) => f.label === asked);
+    if (i >= 0) {
+      setFilter(i);
+      setLimit(PAGE);
+      setUntil(null);
+    }
+  }
 
   const entries = useLiveQuery(
     'entries',
     useCallback(
-      (db: SQLiteDatabase) => (childId ? listEntries(db, childId, { limit, types }) : Promise.resolve([])),
-      [childId, limit, types],
+      (db: SQLiteDatabase) => (childId ? listEntries(db, childId, { limit, types, before }) : Promise.resolve([])),
+      [childId, limit, types, before],
     ),
   );
   // shortcut: the oldest loaded day can be partial, so its totals may undercount until more loads.
-  const sections = useMemo(() => groupByDay(entries ?? [], now), [entries, now]);
+  // After a jump, the always-present Today section would sit empty above the chosen day, so it goes.
+  const sections = useMemo(() => groupByDay(entries ?? [], now).filter((s) => !until || s.data.length > 0), [entries, now, until]);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
@@ -67,10 +122,39 @@ export default function TimelineScreen() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
-            <ChildHeader compact />
+            <View style={styles.topRow}>
+              <View style={styles.grow}>
+                <ChildHeader compact />
+              </View>
+              <HeaderButton icon="calendar" label="Jump to a date" onPress={() => setPicking((p) => !p)} />
+              <HeaderButton icon="plus" label="Log something" onPress={openLogMenu} />
+            </View>
             <ThemedText type="titleLarge" accessibilityRole="header">
               Timeline
             </ThemedText>
+            {picking && (
+              <DateField
+                label="Show up to"
+                value={until ?? toDateKey(new Date(now))}
+                maximumDate={new Date(now)}
+                onChange={(key) => {
+                  setUntil(key === toDateKey(new Date(now)) ? null : key);
+                  setLimit(PAGE);
+                }}
+              />
+            )}
+            {until && (
+              <View style={styles.jumped}>
+                <Chip
+                  label="Back to today"
+                  selected={false}
+                  onPress={() => {
+                    setUntil(null);
+                    setPicking(false);
+                  }}
+                />
+              </View>
+            )}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
               {FILTERS.map((f, i) => (
                 <Chip
@@ -119,6 +203,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { paddingBottom: Spacing[64] },
   header: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], gap: Spacing[12] },
+  topRow: { flexDirection: 'row', alignItems: 'center' },
+  grow: { flex: 1 },
+  iconButton: { width: Size.touchMin, height: Size.touchMin, alignItems: 'center', justifyContent: 'center' },
+  jumped: { flexDirection: 'row' },
   filters: { gap: Spacing[8], paddingBottom: Spacing[8] },
   dayHeader: { paddingHorizontal: Spacing[16], paddingTop: Spacing[16], paddingBottom: Spacing[8], borderBottomWidth: StyleSheet.hairlineWidth },
   empty: { paddingHorizontal: Spacing[16], paddingVertical: Spacing[16] },

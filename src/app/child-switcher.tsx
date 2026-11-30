@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
 import { MAX_CHILDREN } from '@/db/repositories/children';
 import { selectChild, useChildren, useSelectedChild } from '@/features/children/use-children';
@@ -49,11 +50,7 @@ export default function ChildSwitcher() {
                   {age}
                 </ThemedText>
               </View>
-              {current && (
-                <ThemedText type="headline" themeColor="primary">
-                  ✓
-                </ThemedText>
-              )}
+              {current && <Icon name="check" size={20} color="primary" />}
             </Pressable>
           );
         })}

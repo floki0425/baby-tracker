@@ -4,10 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
 import { DateField } from '@/components/ui/date-field';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
 import { CHILD_COLOURS, childError, childNote, type ChildInput } from '@/db/repositories/children';
+import { FEEDING_TYPES } from '@/features/children/selection';
 import { useTheme } from '@/hooks/use-theme';
 import { toDateKey } from '@/lib/time';
 
@@ -43,6 +45,7 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, all
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? today);
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? null);
   const [colour, setColour] = useState(initial?.colour);
+  const [feedingType, setFeedingType] = useState(initial?.feedingType ?? null);
   const [twin, setTwin] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -55,7 +58,7 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, all
     if (problem) return;
     setSaving(true);
     try {
-      await onSubmit({ name, birthDate, dueDate, colour }, twin);
+      await onSubmit({ name, birthDate, dueDate, colour, feedingType }, twin);
     } catch {
       setError("Couldn't save. Please try again.");
       setSaving(false);
@@ -109,6 +112,19 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, all
           </View>
 
           {showColour && (
+            <View style={styles.feeding}>
+              <ThemedText type="subhead" themeColor="textSecondary">
+                How is {name.trim() || 'your baby'} fed?
+              </ThemedText>
+              <View style={styles.colours}>
+                {FEEDING_TYPES.map((t) => (
+                  <Chip key={t.value} label={t.label} selected={feedingType === t.value} onPress={() => setFeedingType(t.value)} />
+                ))}
+              </View>
+            </View>
+          )}
+
+          {showColour && (
             <View style={styles.colours} accessibilityRole="radiogroup" accessibilityLabel="Colour">
               {CHILD_COLOURS.map((key) => (
                 <Pressable
@@ -153,6 +169,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing[8] },
   title: { flex: 1, minWidth: '60%' },
   group: { borderRadius: Radius.lg, paddingHorizontal: Spacing[16], paddingVertical: Spacing[4] },
+  feeding: { gap: Spacing[8] },
   colours: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },
   swatch: { width: Size.touchMin, height: Size.touchMin, borderRadius: Radius.full },
   footer: { padding: Spacing[16] },

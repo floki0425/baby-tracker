@@ -103,16 +103,17 @@ export async function getEntry(db: SQLiteDatabase, id: Id): Promise<Entry | null
   return row ? rowToEntry(row) : null;
 }
 
-/** A child's entries, newest first, optionally only some types (the timeline filter). */
+/** A child's entries, newest first, optionally only some types (the timeline filter) and only those started before `before` (jump to a date). */
 export async function listEntries(
   db: SQLiteDatabase,
   childId: Id,
-  { limit = 200, types = null }: { limit?: number; types?: readonly EntryType[] | null } = {},
+  { limit = 200, types = null, before = null }: { limit?: number; types?: readonly EntryType[] | null; before?: EpochMs | null } = {},
 ): Promise<Entry[]> {
   const typeClause = types ? ` AND type IN (${types.map(() => '?').join(', ')})` : '';
+  const beforeClause = before === null ? '' : ' AND started_at < ?';
   const rows = await db.getAllAsync<EntryRow>(
-    `SELECT * FROM entries WHERE child_id = ? AND deleted_at IS NULL${typeClause} ORDER BY started_at DESC LIMIT ?`,
-    [childId, ...(types ?? []), limit],
+    `SELECT * FROM entries WHERE child_id = ? AND deleted_at IS NULL${typeClause}${beforeClause} ORDER BY started_at DESC LIMIT ?`,
+    [childId, ...(types ?? []), ...(before === null ? [] : [before]), limit],
   );
   return rows.map(rowToEntry);
 }

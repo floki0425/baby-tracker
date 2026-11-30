@@ -100,7 +100,7 @@ export async function ensureHousehold(db: SQLiteDatabase): Promise<{ householdId
   return { householdId, memberId };
 }
 
-export type ChildInput = Pick<Child, 'name' | 'birthDate' | 'dueDate'> & { colour?: string };
+export type ChildInput = Pick<Child, 'name' | 'birthDate' | 'dueDate'> & { colour?: string; feedingType?: Child['feedingType'] };
 
 /** Adds a child to this phone's household, with the next free colour unless one is given. */
 export async function addChild(db: SQLiteDatabase, input: ChildInput): Promise<Id> {
@@ -120,7 +120,15 @@ export async function updateChild(db: SQLiteDatabase, id: Id, input: ChildInput)
   const { memberId } = await ensureHousehold(db);
   await db.runAsync(
     `UPDATE children SET name = ?, birth_date = ?, due_date = ?, colour = COALESCE(?, colour),
-       updated_at = ?, updated_by = ?, dirty = 1 WHERE id = ?`,
-    [input.name.trim(), input.birthDate, input.dueDate, input.colour ?? null, Date.now(), memberId, id],
+       feeding_type = COALESCE(?, feeding_type), updated_at = ?, updated_by = ?, dirty = 1 WHERE id = ?`,
+    [input.name.trim(), input.birthDate, input.dueDate, input.colour ?? null, input.feedingType ?? null, Date.now(), memberId, id],
   );
+}
+
+/** Feeding setup (UX step 2): how these children are fed; it picks which kind the Feed sheet opens on. */
+export async function setFeedingType(db: SQLiteDatabase, ids: Id[], feedingType: NonNullable<Child['feedingType']>) {
+  const { memberId } = await ensureHousehold(db);
+  for (const id of ids) {
+    await db.runAsync('UPDATE children SET feeding_type = ?, updated_at = ?, updated_by = ?, dirty = 1 WHERE id = ?', [feedingType, Date.now(), memberId, id]);
+  }
 }

@@ -4,9 +4,10 @@ import { useCallback } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ThemedText } from '@/components/themed-text';
 import { QuickLogButton } from '@/components/ui/quick-log-button';
 import { StatusCard } from '@/components/ui/status-card';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { lastEntry } from '@/db/repositories/entries';
 import type { Entry, EntryType } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
@@ -22,6 +23,9 @@ import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { agoLabel } from '@/lib/time';
 import type { Format } from '@/lib/units';
+
+/** A status card's history: the Timeline tab with that tracker's filter on. */
+const openHistory = (filter: string) => router.navigate({ pathname: '/timeline', params: { filter, at: String(Date.now()) } });
 
 const FEEDS: EntryType[] = ['breastfeed', 'bottle'];
 const DIAPERS: EntryType[] = ['diaper'];
@@ -60,7 +64,7 @@ export default function TodayScreen() {
   const timers = useRunningTimers(childId);
 
   if (!children) return null;
-  if (!child) return <Redirect href="/add-child" />;
+  if (!child) return <Redirect href="/welcome" />;
 
   const running = (type: Timer['type']) => timers.some((t) => t.type === type);
 
@@ -77,10 +81,16 @@ export default function TodayScreen() {
         ))}
 
         <View style={styles.row}>
-          {!running('breastfeed') && <StatusCard title="Feed" tracker="feed" {...feedCard(lastFeed, now, fmt)} />}
-          <StatusCard title="Diaper" tracker="diaper" {...(lastDiaper ? { value: agoLabel(lastDiaper.startedAt, now), detail: entryDetail(lastDiaper, fmt) } : { value: 'No diapers yet' })} />
-          {!running('sleep') && <StatusCard title="Sleep" tracker="sleep" {...sleepCard(lastSleep, now)} />}
+          {!running('breastfeed') && <StatusCard title="Feed" tracker="feed" onPress={() => openHistory('Feeds')} {...feedCard(lastFeed, now, fmt)} />}
+          <StatusCard title="Diaper" tracker="diaper" onPress={() => openHistory('Diapers')} {...(lastDiaper ? { value: agoLabel(lastDiaper.startedAt, now), detail: entryDetail(lastDiaper, fmt) } : { value: 'No diapers yet' })} />
+          {!running('sleep') && <StatusCard title="Sleep" tracker="sleep" onPress={() => openHistory('Sleep')} {...sleepCard(lastSleep, now)} />}
         </View>
+
+        {lastFeed === null && lastDiaper === null && lastSleep === null && timers.length === 0 && (
+          <View style={[styles.hint, { backgroundColor: theme.selected }]}>
+            <ThemedText type="body">Tap a button below to log your first entry.</ThemedText>
+          </View>
+        )}
 
         <View style={styles.grid}>
           <QuickLogButton label="Feed" tracker="feed" a11y={`Log a feed for ${child.name}`} onPress={() => router.push('/log/feed')} />
@@ -99,4 +109,5 @@ const styles = StyleSheet.create({
   timer: { gap: Spacing[8] },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },
+  hint: { padding: Spacing[12], borderRadius: Radius.md },
 });

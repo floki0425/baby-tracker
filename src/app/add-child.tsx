@@ -14,17 +14,18 @@ export default function AddChildScreen() {
 
   return (
     <ChildForm
-      title="Add your baby"
+      title={first ? 'Add your baby' : 'Add a child'}
       submitLabel="Continue"
       onCancel={canCancel ? router.back : undefined}
       allowTwin={first}
       footer={!canCancel && <Button label="I have an invite code" variant="text" onPress={() => router.push('/join')} />}
       onSubmit={async (input, twinName) => {
+        const wasFirst = first;
         await addChild(db, input);
         // Added after the first, so it gets the next colour (OB-5: different colours).
         if (twinName !== null) await addChild(db, { ...input, name: twinName, colour: undefined });
-        if (canCancel) router.back();
-        else router.replace('/');
+        if (wasFirst) router.replace('/feeding-setup'); // step 2 of 2
+        else router.back();
       }}
     />
   );

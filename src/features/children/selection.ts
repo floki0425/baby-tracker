@@ -12,3 +12,13 @@ export function logTargets(children: Child[], selected: Child | undefined, pick:
 
 /** "Ava", or "Ava and Ben": for sheet titles and the undo message. */
 export const childNames = (children: Child[]) => children.map((c) => c.name).join(' and ');
+
+export type FeedingType = NonNullable<Child['feedingType']>;
+
+/** Feeding setup's four answers (UX step 2); also on the child's edit screen. */
+export const FEEDING_TYPES: { value: FeedingType; label: string }[] = [
+  { value: 'breast', label: 'Breast' },
+  { value: 'bottle', label: 'Bottle' },
+  { value: 'both', label: 'Both' },
+  { value: 'unsure', label: 'Not sure yet' },
+];

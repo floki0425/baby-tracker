@@ -61,7 +61,8 @@ export default function FeedSheet() {
 
   if (!child || lastFeed === undefined) return null;
   // Opens on whichever kind was logged last, so a usual bottle stays 3 taps (PRD AC-1).
-  const mode: Mode = chosen ?? (lastFeed?.type === 'bottle' ? 'bottle' : 'breast');
+  // With no feed yet, feeding setup's answer decides.
+  const mode: Mode = chosen ?? (lastFeed ? (lastFeed.type === 'bottle' ? 'bottle' : 'breast') : child.feedingType === 'bottle' ? 'bottle' : 'breast');
 
   return (
     <ScrollView style={{ backgroundColor: theme.sheet }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

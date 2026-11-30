@@ -38,6 +38,8 @@ export default function RootLayout() {
           <UndoToastProvider>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="welcome" />
+              <Stack.Screen name="feeding-setup" options={{ gestureEnabled: false }} />
               <Stack.Screen name="add-child" options={{ presentation: 'modal' }} />
               <Stack.Screen name="child/[id]" options={{ presentation: 'modal' }} />
               <Stack.Screen name="child-switcher" options={{ ...SHEET, sheetAllowedDetents: [0.5, 1] }} />

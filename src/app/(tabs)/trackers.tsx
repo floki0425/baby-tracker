@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
+import type { IconName } from '@/components/ui/icon';
+import { TrackerBadge, type Tracker } from '@/components/ui/tracker-badge';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import { listStoredStash } from '@/db/repositories/stash';
 import { useLiveQuery } from '@/db/use-live-query';
@@ -27,31 +29,32 @@ export default function TrackersScreen() {
         <TrackerRow
           title="7-day summary"
           detail="Feeds, diapers and sleep per day"
-          colour={theme.sleep}
+          tracker="sleep"
+          icon="chartBar"
           onPress={() => router.push('/summary')}
         />
         <TrackerRow
           title="Milk stash"
           detail={`Fridge ${fmt.volume(totals.fridge)} · Freezer ${fmt.volume(totals.freezer)}`}
-          colour={theme.pump}
+          tracker="pump"
           onPress={() => router.push('/milk-stash')}
         />
         <TrackerRow
           title="Growth"
           detail="Weight, length and head circumference"
-          colour={theme.growth}
+          tracker="growth"
           onPress={() => router.push('/history/growth')}
         />
         <TrackerRow
           title="Vaccinations"
           detail="The vaccines you've logged"
-          colour={theme.health}
+          tracker="health"
           onPress={() => router.push('/history/vaccination')}
         />
         <TrackerRow
           title="Milestones"
           detail="Firsts, with photos"
-          colour={theme.milestone}
+          tracker="milestone"
           onPress={() => router.push('/history/milestone')}
         />
       </View>
@@ -59,7 +62,7 @@ export default function TrackersScreen() {
   );
 }
 
-function TrackerRow({ title, detail, label, colour, onPress }: { title: string; detail: string; label?: string; colour: string; onPress: () => void }) {
+function TrackerRow({ title, detail, label, tracker, icon, onPress }: { title: string; detail: string; label?: string; tracker: Tracker; icon?: IconName; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -67,7 +70,7 @@ function TrackerRow({ title, detail, label, colour, onPress }: { title: string; 
       accessibilityLabel={label ?? `${title}, ${detail}`}
       onPress={onPress}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.selected : theme.card }]}>
-      <View style={[styles.badge, { backgroundColor: colour }]} />
+      <TrackerBadge tracker={tracker} icon={icon} />
       <View style={styles.rowText}>
         <ThemedText type="headline">{title}</ThemedText>
         <ThemedText type="subhead" themeColor="textSecondary">
@@ -82,6 +85,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], gap: Spacing[12] },
   row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12], borderRadius: Radius.lg },
-  badge: { width: 36, height: 36, borderRadius: Radius.sm },
   rowText: { flex: 1 },
 });

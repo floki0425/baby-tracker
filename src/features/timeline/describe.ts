@@ -1,10 +1,10 @@
-import type { ThemeColor } from '@/constants/theme';
+import type { Tracker } from '@/components/ui/tracker-badge';
 import type { Entry, EntryType } from '@/db/types';
 import { growthLabel } from '@/features/records/records';
 import type { Format } from '@/lib/units';
 
 /** One colour per tracker type (UX plan, Timeline entry row). */
-export const TRACKER: Record<EntryType, ThemeColor> = {
+export const TRACKER: Record<EntryType, Tracker> = {
   breastfeed: 'feed',
   bottle: 'feed',
   diaper: 'diaper',

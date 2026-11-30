@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Icon } from '@/components/ui/icon';
 import { Size, Spacing } from '@/constants/theme';
 import { useChildren, useSelectedChild } from '@/features/children/use-children';
 import { useNow } from '@/hooks/use-now';
@@ -22,10 +23,12 @@ export function ChildHeader({ compact = false }: { compact?: boolean }) {
   const many = children.length > 1;
   const content = (
     <>
-      <ThemedText type={compact ? 'headline' : 'titleLarge'} accessibilityRole={compact ? undefined : 'header'}>
-        {child.name}
-        {many ? ' ▾' : ''}
-      </ThemedText>
+      <View style={styles.name}>
+        <ThemedText type={compact ? 'headline' : 'titleLarge'} accessibilityRole={compact ? undefined : 'header'} style={styles.shrink}>
+          {child.name}
+        </ThemedText>
+        {many && <Icon name="caretDown" size={compact ? 14 : 20} color="textSecondary" />}
+      </View>
       {!compact && (
         <ThemedText type="headline" themeColor="textSecondary">
           {age}
@@ -49,4 +52,6 @@ export function ChildHeader({ compact = false }: { compact?: boolean }) {
 const styles = StyleSheet.create({
   button: { alignSelf: 'flex-start', minHeight: Size.touchMin, justifyContent: 'center', paddingRight: Spacing[8] },
   pressed: { opacity: 0.6 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: Spacing[4] },
+  shrink: { flexShrink: 1 },
 });

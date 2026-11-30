@@ -1,19 +1,20 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Phase 3 status card: a tracker's "since last" on Today, e.g. "45m ago" over "Wet". */
-export function StatusCard({ title, value, detail, tracker }: { title: string; value: string; detail?: string; tracker: ThemeColor }) {
+/** Phase 3 status card: a tracker's "since last" on Today, e.g. "45m ago" over "Wet"; tap opens its history. */
+export function StatusCard({ title, value, detail, tracker, onPress }: { title: string; value: string; detail?: string; tracker: ThemeColor; onPress: () => void }) {
   const theme = useTheme();
   const large = useLargeText();
   return (
-    <View
-      accessible
-      accessibilityLabel={[title, value, detail].filter(Boolean).join(', ')}
-      style={[styles.card, { flexBasis: large ? '100%' : 0 }, { backgroundColor: theme.card, borderTopColor: theme[tracker] }]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${[title, value, detail].filter(Boolean).join(', ')}. Open history`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, { flexBasis: large ? '100%' : 0 }, { backgroundColor: pressed ? theme.selected : theme.card, borderTopColor: theme[tracker] }]}>
       <ThemedText type="footnote" themeColor="textSecondary">
         {title}
       </ThemedText>
@@ -23,7 +24,7 @@ export function StatusCard({ title, value, detail, tracker }: { title: string; v
           {detail}
         </ThemedText>
       )}
-    </View>
+    </Pressable>
   );
 }
 
