@@ -25,6 +25,18 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Accounts (Supabase)
+
+Without these steps the app works fully offline and the Account screen says accounts aren't set up.
+
+1. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
+2. Supabase dashboard, Authentication > Providers > Apple: enable it and add to Client IDs
+   `host.exp.Exponent` (Expo Go) and the app's bundle identifier (development builds). The OAuth
+   fields (Services ID, team, key) are not needed: the app signs in natively.
+3. Authentication > Providers > Email: set the OTP expiry to 600 seconds (10 minutes, decision F4).
+4. Authentication > Email Templates > Magic Link: show the code instead of a link, for example
+   `Your BabyTrack code is {{ .Token }}`.
+
 ## Get a fresh project
 
 When you're ready, run:

@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
 import { MAX_CHILDREN } from '@/db/repositories/children';
+import { useSession } from '@/features/account/auth';
 import { useChildren } from '@/features/children/use-children';
 import { useTheme } from '@/hooks/use-theme';
 import { ageLabel, toDateKey } from '@/lib/time';
@@ -13,6 +14,7 @@ import { ageLabel, toDateKey } from '@/lib/time';
 export default function FamilyScreen() {
   const theme = useTheme();
   const children = useChildren() ?? [];
+  const session = useSession();
   const today = toDateKey(new Date());
 
   return (
@@ -54,6 +56,20 @@ export default function FamilyScreen() {
         {children.length < MAX_CHILDREN && (
           <Button label="Add child" variant="secondary" onPress={() => router.push('/add-child')} />
         )}
+
+        <ThemedText type="headline">Account</ThemedText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={session ? `Account: signed in as ${session.user.email ?? 'your Apple ID'}` : 'Back up and share with your partner'}
+          onPress={() => router.push('/account')}
+          style={({ pressed }) => [styles.list, styles.row, { backgroundColor: pressed ? theme.selected : theme.card }]}>
+          <View style={styles.rowText}>
+            <ThemedText type="headline">{session ? 'Signed in' : 'Back up and share with your partner'}</ThemedText>
+            <ThemedText type="subhead" themeColor="textSecondary">
+              {session ? (session.user.email ?? 'With your Apple ID') : 'Sign in with Apple or email'}
+            </ThemedText>
+          </View>
+        </Pressable>
 
         <ThemedText type="headline">Settings</ThemedText>
         <Pressable
