@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Spacing } from '@/constants/theme';
 import { useSelectedChild } from '@/features/children/use-children';
 import { RecordForm } from '@/features/records/record-form';
+import { useFormat } from '@/features/settings/preferences';
 import { RECORD_TITLES, type RecordEntry, type RecordType } from '@/features/records/records';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
 import { useNow } from '@/hooks/use-now';
@@ -16,6 +17,7 @@ import { momentLabel } from '@/lib/time';
 export function RecordSheet({ type, existing = null }: { type: RecordType; existing?: RecordEntry | null }) {
   const theme = useTheme();
   const now = useNow();
+  const { units } = useFormat();
   const child = useSelectedChild();
   const onDelete = useDeleteEntry();
   if (!child) return null;
@@ -29,7 +31,7 @@ export function RecordSheet({ type, existing = null }: { type: RecordType; exist
       {existing && (
         <>
           <ThemedText type="footnote" themeColor="textSecondary">
-            Last edited {momentLabel(existing.updatedAt, now)}
+            Last edited {momentLabel(existing.updatedAt, now, units.hour12)}
           </ThemedText>
           <Button
             label="Delete"

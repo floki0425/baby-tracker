@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Segmented } from '@/components/ui/segmented';
-import { Stepper } from '@/components/ui/stepper';
+import { VolumeStepper } from '@/components/ui/volume-stepper';
 import { resolveLogTime, TimeChip, TimeChoices, type LogTime } from '@/components/ui/time-chip';
 import { useUndoToast } from '@/components/undo-toast';
 import { Radius, Size, Spacing } from '@/constants/theme';
@@ -19,6 +19,7 @@ import { useSelectedChild } from '@/features/children/use-children';
 import { clockLabel } from '@/features/logging/breastfeed-timer';
 import { asPump, PUMP_AMOUNT, savePump, startPump, type Pump } from '@/features/logging/pump';
 import { timerElapsed } from '@/features/logging/timers';
+import { useFormat } from '@/features/settings/preferences';
 import { durationLabel } from '@/features/timeline/describe';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
@@ -113,6 +114,7 @@ export default function PumpSheet() {
 function AmountsForm({ child, last, running, at }: { child: Child; last: Pump | null; running: Pump | null; at: () => number }) {
   const db = useSQLiteContext();
   const showUndo = useUndoToast();
+  const fmt = useFormat();
   // Starts from the last session's amounts, so a usual pump is a tap on Save.
   const prev = last && last.endedAt !== null ? last.details : null;
   const [split, setSplit] = useState<'sides' | 'total'>(prev && prev.leftMl === null ? 'total' : 'sides');
@@ -132,7 +134,7 @@ function AmountsForm({ child, last, running, at }: { child: Child; last: Pump | 
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       router.back();
       const ml = split === 'total' ? totalMl : leftMl + rightMl;
-      showUndo(`Pump ${ml} ml saved${toStash && ml > 0 ? ` to the ${location}` : ''}`, undo);
+      showUndo(`Pump ${fmt.volume(ml)} saved${toStash && ml > 0 ? ` to the ${location}` : ''}`, undo);
     } catch {
       setSaving(false);
       Alert.alert("Couldn't save the pump", 'Please try again.');
@@ -153,7 +155,7 @@ function AmountsForm({ child, last, running, at }: { child: Child; last: Pump | 
       <ThemedText type="subhead" themeColor="textSecondary">
         {label}
       </ThemedText>
-      <Stepper label={label} value={value} unit="ml" step={PUMP_AMOUNT.step} min={PUMP_AMOUNT.min} max={PUMP_AMOUNT.max} onChange={onChange} />
+      <VolumeStepper label={label} ml={value} step={PUMP_AMOUNT.step} min={PUMP_AMOUNT.min} max={PUMP_AMOUNT.max} onChange={onChange} />
     </View>
   );
 

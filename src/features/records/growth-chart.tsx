@@ -5,7 +5,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Segmented } from '@/components/ui/segmented';
 import { Radius, Spacing } from '@/constants/theme';
 import type { Entry } from '@/db/types';
-import { GROWTH_FIELDS, type GrowthKey } from '@/features/records/records';
+import type { GrowthKey } from '@/features/records/records';
+import { useFormat } from '@/features/settings/preferences';
 import { useTheme } from '@/hooks/use-theme';
 
 const HEIGHT = 160;
@@ -15,6 +16,7 @@ const OPTIONS = [
   { value: 'lengthMm', label: 'Length' },
   { value: 'headMm', label: 'Head' },
 ] as const;
+const NAMES: Record<GrowthKey, string> = { weightG: 'weight', lengthMm: 'length', headMm: 'head circumference' };
 
 const day = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short' });
 
@@ -26,11 +28,12 @@ export function GrowthChart({ entries }: { entries: Entry[] }) {
   const theme = useTheme();
   const [key, setKey] = useState<GrowthKey>('weightG');
   const [width, setWidth] = useState(0);
-  const field = GROWTH_FIELDS.find((f) => f.key === key)!;
+  const fmt = useFormat();
+  // Plotted in stored units (g, mm): the scale is linear, so the parent's unit changes only the labels.
   const points = entries
-    .flatMap((e) => (e.type === 'growth' && e.details[key] !== null ? [{ t: e.startedAt, v: e.details[key]! / field.scale }] : []))
+    .flatMap((e) => (e.type === 'growth' && e.details[key] !== null ? [{ t: e.startedAt, v: e.details[key]! }] : []))
     .sort((a, b) => a.t - b.t);
-  const format = (v: number) => `${v.toFixed(key === 'weightG' ? 2 : 1)} ${field.unit}`;
+  const format = key === 'weightG' ? fmt.weight : fmt.length;
 
   const [t0, t1] = [points[0]?.t ?? 0, points.at(-1)?.t ?? 0];
   const vs = points.map((p) => p.v);
@@ -44,7 +47,7 @@ export function GrowthChart({ entries }: { entries: Entry[] }) {
       <Segmented options={OPTIONS} value={key} onChange={setKey} />
       {points.length === 0 ? (
         <ThemedText type="subhead" themeColor="textSecondary">
-          No {field.label.toLowerCase()} logged yet.
+          No {NAMES[key]} logged yet.
         </ThemedText>
       ) : (
         <>
@@ -57,7 +60,7 @@ export function GrowthChart({ entries }: { entries: Entry[] }) {
             style={[styles.plot, { borderColor: theme.border }]}
             onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
             accessible
-            accessibilityLabel={`${field.label} chart: ${points.map((p) => `${format(p.v)} on ${day(p.t)}`).join(', ')}`}>
+            accessibilityLabel={`${OPTIONS.find((o) => o.value === key)!.label} chart: ${points.map((p) => `${format(p.v)} on ${day(p.t)}`).join(', ')}`}>
             {width > 0 &&
               points.map((p, i) => (
                 <View key={i} style={[styles.dot, { left: x(p.t), top: y(p.v), backgroundColor: theme.growth }]} />

@@ -55,8 +55,22 @@ export default function FamilyScreen() {
           <Button label="Add child" variant="secondary" onPress={() => router.push('/add-child')} />
         )}
 
+        <ThemedText type="headline">Settings</ThemedText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Settings: units, time format and appearance"
+          onPress={() => router.push('/settings')}
+          style={({ pressed }) => [styles.list, styles.row, { backgroundColor: pressed ? theme.selected : theme.card }]}>
+          <View style={styles.rowText}>
+            <ThemedText type="headline">Units, time and appearance</ThemedText>
+            <ThemedText type="subhead" themeColor="textSecondary">
+              For this phone only
+            </ThemedText>
+          </View>
+        </Pressable>
+
         <ThemedText type="subhead" themeColor="textSecondary">
-          Caregivers and settings arrive in backlog items 12 and 15.
+          Caregivers arrive in backlog item 15.
         </ThemedText>
       </ScrollView>
     </SafeAreaView>

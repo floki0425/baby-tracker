@@ -10,8 +10,8 @@ import { Chip } from '@/components/ui/chip';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { TextField } from '@/components/ui/text-field';
 import { Segmented } from '@/components/ui/segmented';
-import { Stepper } from '@/components/ui/stepper';
 import { resolveLogTime, TimeChip, TimeChoices, type LogTime } from '@/components/ui/time-chip';
+import { VolumeStepper } from '@/components/ui/volume-stepper';
 import { useUndoToast } from '@/components/undo-toast';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import { lastEntry, listEntries } from '@/db/repositories/entries';
@@ -23,9 +23,11 @@ import { asBreastfeed, logPastFeed, runningFeed, startFeed, stopFeed } from '@/f
 import { currentSide } from '@/features/logging/breastfeed-timer';
 import { AMOUNT, bottlePresets, canUseStash, CONTENTS, lastContents, logBottle, type Bottle } from '@/features/logging/bottle';
 import { planStashUse } from '@/features/logging/stash';
+import { useFormat } from '@/features/settings/preferences';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { agoLabel, needsOldTimeConfirm } from '@/lib/time';
+import { ozToMl } from '@/lib/units';
 
 const SIDES: { side: Side; label: string }[] = [
   { side: 'left', label: 'Left' },
@@ -148,7 +150,8 @@ function BottlePart({ child, time }: { child: Child; time: LogTime }) {
 function BottleForm({ child, time, recent }: { child: Child; time: LogTime; recent: Bottle[] }) {
   const db = useSQLiteContext();
   const showUndo = useUndoToast();
-  const presets = bottlePresets(recent);
+  const fmt = useFormat();
+  const presets = bottlePresets(recent, fmt.units.volume === 'oz' ? [2, 3, 4].map(ozToMl) : undefined);
   const [contents, setContents] = useState(lastContents(recent));
   const [amount, setAmount] = useState(presets[0]);
   const [saving, setSaving] = useState(false);
@@ -168,7 +171,7 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
       const undo = await logBottle(db, { child, contents, amountMl: amount, at, stash });
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       router.back();
-      showUndo(`Bottle ${amount} ml logged for ${child.name}`, undo);
+      showUndo(`Bottle ${fmt.volume(amount)} logged for ${child.name}`, undo);
     } catch {
       setSaving(false);
       Alert.alert("Couldn't save the bottle", 'Please try again.');
@@ -179,7 +182,7 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
   function saveWithStash(at: number) {
     const { shortMl } = stashOffered && fromStash && chosenId ? planStashUse(stored, chosenId, amount, false) : { shortMl: 0 };
     if (shortMl === 0 || stored.length < 2) return save(at);
-    Alert.alert(`That item has ${amount - shortMl} ml`, `Take the other ${shortMl} ml from the next oldest?`, [
+    Alert.alert(`That item has ${fmt.volume(amount - shortMl)}`, `Take the other ${fmt.volume(shortMl)} from the next oldest?`, [
       { text: 'Just this item', onPress: () => save(at) },
       { text: 'Take the rest', onPress: () => save(at, true) },
     ]);
@@ -203,10 +206,10 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
       </View>
       <View style={styles.chips} accessibilityLabel="Recent amounts">
         {presets.map((ml) => (
-          <Chip key={ml} label={`${ml} ml`} selected={amount === ml} a11y={`${ml} millilitres`} onPress={() => setAmount(ml)} />
+          <Chip key={ml} label={fmt.volume(ml)} selected={amount === ml} onPress={() => setAmount(ml)} />
         ))}
       </View>
-      <Stepper label="Amount" value={amount} unit="ml" step={AMOUNT.step} min={AMOUNT.min} max={AMOUNT.max} onChange={setAmount} />
+      <VolumeStepper label="Amount" ml={amount} step={AMOUNT.step} min={AMOUNT.min} max={AMOUNT.max} onChange={setAmount} />
       {stashOffered && (
         <>
           <View style={[styles.switchRow, { borderColor: theme.border }]}>
@@ -218,7 +221,7 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
               {stored.map((item) => (
                 <Chip
                   key={item.id}
-                  label={`${item.volumeMl} ml · ${item.location === 'fridge' ? 'Fridge' : 'Freezer'} · ${agoLabel(item.pumpedAt, now)}`}
+                  label={`${fmt.volume(item.volumeMl)} Â· ${item.location === 'fridge' ? 'Fridge' : 'Freezer'} Â· ${agoLabel(item.pumpedAt, now)}`}
                   selected={item.id === chosenId}
                   onPress={() => setPicked(item.id)}
                 />

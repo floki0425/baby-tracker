@@ -17,10 +17,10 @@ import { listEntries } from '@/db/repositories/entries';
 import type { Child } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
 import { deletePhoto, photoUri, pickPhoto } from '@/features/records/photo';
+import { useFormat } from '@/features/settings/preferences';
 import {
-  GROWTH_FIELDS,
   growthFromInputs,
-  growthInput,
+  growthInputs,
   parseDose,
   RECORD_TITLES,
   saveRecord,
@@ -85,31 +85,39 @@ function useRecordSave<T extends RecordType>(type: T, child: Child, existing: Re
 
 function GrowthForm({ child, existing }: Props<'growth'>) {
   const { save, setError, common } = useRecordSave('growth', child, existing);
-  const [inputs, setInputs] = useState<GrowthInputs>({
-    weightG: growthInput(existing?.details.weightG ?? null, 1000),
-    lengthMm: growthInput(existing?.details.lengthMm ?? null, 10),
-    headMm: growthInput(existing?.details.headMm ?? null, 10),
-  });
+  const fmt = useFormat();
+  const { units } = fmt;
+  const [inputs, setInputs] = useState<GrowthInputs>(() => growthInputs(existing?.details ?? null, units));
   const [source, setSource] = useState(existing?.details.source ?? 'clinic');
 
   function onSave() {
-    const parsed = growthFromInputs(inputs);
+    const parsed = growthFromInputs(inputs, fmt);
     if ('error' in parsed) return setError(parsed.error);
     save({ ...parsed.values, source });
   }
 
+  const field = (key: keyof GrowthInputs, label: string) => (
+    <TextField
+      label={label}
+      value={inputs[key]}
+      onChangeText={(text) => setInputs((i) => ({ ...i, [key]: text }))}
+      keyboardType="decimal-pad"
+      maxLength={6}
+    />
+  );
+
   return common(
     <>
-      {GROWTH_FIELDS.map((f) => (
-        <TextField
-          key={f.key}
-          label={`${f.label} (${f.unit})`}
-          value={inputs[f.key]}
-          onChangeText={(text) => setInputs((i) => ({ ...i, [f.key]: text }))}
-          keyboardType="decimal-pad"
-          maxLength={6}
-        />
-      ))}
+      {units.weight === 'kg' ? (
+        field('weight', 'Weight (kg)')
+      ) : (
+        <View style={styles.pair}>
+          <View style={styles.half}>{field('weight', 'Weight (lb)')}</View>
+          <View style={styles.half}>{field('weightOz', 'and (oz)')}</View>
+        </View>
+      )}
+      {field('length', `Length (${units.length})`)}
+      {field('head', `Head circumference (${units.length})`)}
       <View style={styles.chips} accessibilityLabel="Measured at">
         <Chip label="At the clinic" selected={source === 'clinic'} onPress={() => setSource('clinic')} />
         <Chip label="At home" selected={source === 'home'} onPress={() => setSource('home')} />
@@ -199,6 +207,8 @@ function MilestoneForm({ child, existing }: Props<'milestone'>) {
 const styles = StyleSheet.create({
   form: { gap: Spacing[16] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
+  pair: { flexDirection: 'row', gap: Spacing[12] },
+  half: { flex: 1 },
   photoRow: { flexDirection: 'row', gap: Spacing[12], alignItems: 'center' },
   photo: { width: 120, height: 120, borderRadius: Radius.lg },
   photoButtons: { flex: 1, gap: Spacing[8] },

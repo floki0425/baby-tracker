@@ -4,14 +4,17 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Size, Spacing } from '@/constants/theme';
+import { usePreferences } from '@/features/settings/preferences';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+import { timeOfDay } from '@/lib/time';
 
 type Props = { label: string; value: Date; onChange: (date: Date) => void; maximumDate?: Date };
 
 /** A moment chosen with the system picker: one compact control on iOS, date then time dialogs on Android. */
 export function DateTimeField({ label, value, onChange, maximumDate }: Props) {
   const theme = useTheme();
+  const { hour12 } = usePreferences();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const [open, setOpen] = useState<'date' | 'time' | null>(null);
 
@@ -47,12 +50,13 @@ export function DateTimeField({ label, value, onChange, maximumDate }: Props) {
       <ThemedText type="body">{label}</ThemedText>
       <View style={styles.buttons}>
         {button('date', value.toLocaleDateString())}
-        {button('time', value.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}
+        {button('time', timeOfDay(value.getTime(), hour12))}
       </View>
       {open && (
         <DateTimePicker
           value={value}
           mode={open}
+          is24Hour={!hour12}
           maximumDate={maximumDate}
           onValueChange={(_, picked) => {
             setOpen(null);

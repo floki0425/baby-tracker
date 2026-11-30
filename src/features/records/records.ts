@@ -4,6 +4,7 @@ import { ensureHousehold } from '@/db/repositories/children';
 import { deleteEntry, saveEntry } from '@/db/repositories/entries';
 import type { Child, Entry, EpochMs } from '@/db/types';
 import { entryBase } from '@/features/logging/entry-base';
+import { gToLbOz, inToMm, lbOzToG, mmToIn, type Format, type Units } from '@/lib/units';
 
 export type RecordType = 'growth' | 'vaccination' | 'milestone';
 export type RecordEntry = Extract<Entry, { type: RecordType }>;
@@ -45,14 +46,18 @@ export async function saveRecord<T extends RecordType>(
 
 // --- Growth ---------------------------------------------------------------------------------
 
-// shortcut: entered in kg and cm only; values are stored metric, so item 12 (units) only changes the form.
-export const GROWTH_FIELDS = [
-  { key: 'weightG', label: 'Weight', unit: 'kg', scale: 1000, min: 0.3, max: 40 },
-  { key: 'lengthMm', label: 'Length', unit: 'cm', scale: 10, min: 20, max: 130 },
-  { key: 'headMm', label: 'Head circumference', unit: 'cm', scale: 10, min: 15, max: 60 },
-] as const;
-export type GrowthKey = (typeof GROWTH_FIELDS)[number]['key'];
-export type GrowthInputs = Record<GrowthKey, string>;
+/** Sensible bounds in stored units (g, mm), to catch typos such as 345 kg; enough for 0 to 36 months. */
+export const GROWTH_LIMITS = { weightG: [300, 40000], lengthMm: [200, 1300], headMm: [150, 600] } as const;
+export type GrowthKey = keyof typeof GROWTH_LIMITS;
+const GROWTH_NAMES: Record<GrowthKey, string> = { weightG: 'Weight', lengthMm: 'Length', headMm: 'Head circumference' };
+
+/** The form's text fields; weightOz is used only in pounds and ounces. */
+export interface GrowthInputs {
+  weight: string;
+  weightOz: string;
+  length: string;
+  head: string;
+}
 
 /** Accepts "3.45" and "3,45" (comma decimals); blank is null; anything else is NaN. */
 export function parseNumber(text: string): number | null {
@@ -61,28 +66,53 @@ export function parseNumber(text: string): number | null {
   return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
-/** The typed measurements as stored values, or what to fix. At least one is required. */
-export function growthFromInputs(inputs: GrowthInputs): { values: Record<GrowthKey, number | null> } | { error: string } {
-  const values: Record<GrowthKey, number | null> = { weightG: null, lengthMm: null, headMm: null };
-  for (const f of GROWTH_FIELDS) {
-    const n = parseNumber(inputs[f.key]);
-    if (n === null) continue;
-    if (Number.isNaN(n) || n < f.min || n > f.max) return { error: `${f.label} should be between ${f.min} and ${f.max} ${f.unit}.` };
-    values[f.key] = Math.round(n * f.scale);
+/** Stored values as form text in the parent's units: 3450 g is "3.45" kg, or "7" lb "10" oz. */
+export function growthInputs(d: RecordDetails['growth'] | null, units: Units): GrowthInputs {
+  const len = (mm: number | null) => (mm === null ? '' : String(units.length === 'cm' ? mm / 10 : mmToIn(mm)));
+  const lbOz = d?.weightG != null ? gToLbOz(d.weightG) : null;
+  return {
+    weight: d?.weightG == null ? '' : units.weight === 'kg' ? String(d.weightG / 1000) : String(lbOz!.lb),
+    weightOz: lbOz && units.weight === 'lb' ? String(lbOz.oz) : '',
+    length: len(d?.lengthMm ?? null),
+    head: len(d?.headMm ?? null),
+  };
+}
+
+/** The typed measurements as stored values (g, mm), or what to fix. At least one is required. */
+export function growthFromInputs(inputs: GrowthInputs, fmt: Format): { values: Record<GrowthKey, number | null> } | { error: string } {
+  const { units } = fmt;
+  const len = (n: number) => (units.length === 'cm' ? Math.round(n * 10) : inToMm(n));
+  let weightG: number | null;
+  if (units.weight === 'kg') {
+    const kg = parseNumber(inputs.weight);
+    weightG = kg === null ? null : Math.round(kg * 1000);
+  } else {
+    const [lb, oz] = [parseNumber(inputs.weight), parseNumber(inputs.weightOz)];
+    weightG = lb === null && oz === null ? null : Number.isNaN(oz) || (oz ?? 0) >= 16 ? NaN : lbOzToG(lb ?? 0, oz ?? 0);
+  }
+  const length = parseNumber(inputs.length);
+  const head = parseNumber(inputs.head);
+  const values: Record<GrowthKey, number | null> = {
+    weightG,
+    lengthMm: length === null ? null : len(length),
+    headMm: head === null ? null : len(head),
+  };
+  for (const key of Object.keys(values) as GrowthKey[]) {
+    const v = values[key];
+    const [min, max] = GROWTH_LIMITS[key];
+    const show = key === 'weightG' ? fmt.weight : fmt.length;
+    if (v !== null && (Number.isNaN(v) || v < min || v > max)) return { error: `${GROWTH_NAMES[key]} should be between ${show(min)} and ${show(max)}.` };
   }
   if (Object.values(values).every((v) => v === null)) return { error: 'Enter at least one measurement.' };
   return { values };
 }
 
-/** A stored value back as form text: 3450 g is "3.45". */
-export const growthInput = (stored: number | null, scale: number) => (stored === null ? '' : String(stored / scale));
-
-/** "3.45 kg · 52 cm · head 35 cm" */
-export function growthLabel(d: RecordDetails['growth']): string {
+/** "3.45 kg · 52.5 cm · head 35 cm", in the parent's units. */
+export function growthLabel(d: RecordDetails['growth'], fmt: Format): string {
   return [
-    d.weightG !== null ? `${(d.weightG / 1000).toFixed(2)} kg` : null,
-    d.lengthMm !== null ? `${d.lengthMm / 10} cm` : null,
-    d.headMm !== null ? `head ${d.headMm / 10} cm` : null,
+    d.weightG !== null ? fmt.weight(d.weightG) : null,
+    d.lengthMm !== null ? fmt.length(d.lengthMm) : null,
+    d.headMm !== null ? `head ${fmt.length(d.headMm)}` : null,
   ]
     .filter(Boolean)
     .join(' · ');

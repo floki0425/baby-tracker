@@ -65,10 +65,14 @@ export function agoLabel(thenMs: number, nowMs: number): string {
   return `${Math.floor(hours / 24)}d ${hours % 24}h ago`;
 }
 
+/** A time of day in the phone's zone, "14:05" or "2:05 PM" as the parent chose in Settings. */
+export const timeOfDay = (ms: number, hour12: boolean) =>
+  new Date(ms).toLocaleTimeString([], hour12 ? { hour: 'numeric', minute: '2-digit', hour12 } : { hour: '2-digit', minute: '2-digit', hour12 });
+
 /** A logged moment in the phone's zone: "14:05" today, otherwise with the date. */
-export function momentLabel(ms: number, nowMs: number): string {
+export function momentLabel(ms: number, nowMs: number, hour12: boolean): string {
   const date = new Date(ms);
-  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = timeOfDay(ms, hour12);
   return toDateKey(date) === toDateKey(new Date(nowMs)) ? time : `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`;
 }
 

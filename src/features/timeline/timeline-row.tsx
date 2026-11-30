@@ -7,10 +7,10 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import type { Entry } from '@/db/types';
 import { photoUri } from '@/features/records/photo';
+import { useFormat } from '@/features/settings/preferences';
 import { entryDetail, entryTitle, TRACKER } from '@/features/timeline/describe';
 import { useTheme } from '@/hooks/use-theme';
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const date = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
@@ -19,6 +19,8 @@ const date = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric
  */
 export function TimelineRow({ entry, onDelete, showDate = false }: { entry: Entry; onDelete: (entry: Entry) => void; showDate?: boolean }) {
   const theme = useTheme();
+  const fmt = useFormat();
+  const clock = fmt.time;
   const timed = entry.endedAt !== entry.startedAt;
   const time = showDate
     ? date(entry.startedAt)
@@ -27,7 +29,7 @@ export function TimelineRow({ entry, onDelete, showDate = false }: { entry: Entr
       : clock(entry.startedAt);
   const photo = entry.type === 'milestone' ? entry.details.photoPath : null;
   const title = entryTitle(entry);
-  const detail = entryDetail(entry);
+  const detail = entryDetail(entry, fmt);
 
   return (
     <ReanimatedSwipeable

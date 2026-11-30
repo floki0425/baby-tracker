@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { DateTimeField } from '@/components/ui/date-time-field';
-import { Stepper } from '@/components/ui/stepper';
+import { VolumeStepper } from '@/components/ui/volume-stepper';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { ensureHousehold } from '@/db/repositories/children';
@@ -20,6 +20,7 @@ import { DIAPER_KINDS, type DiaperKind } from '@/features/logging/diaper';
 import { pastSleepError, SLEEP_LABELS } from '@/features/logging/sleep';
 import { RecordSheet } from '@/features/records/record-sheet';
 import { isRecord } from '@/features/records/records';
+import { useFormat } from '@/features/settings/preferences';
 import { entryDetail, entryTitle } from '@/features/timeline/describe';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
 import { useNow } from '@/hooks/use-now';
@@ -40,6 +41,7 @@ function EntryForm({ entry }: { entry: Entry }) {
   const db = useSQLiteContext();
   const theme = useTheme();
   const now = useNow();
+  const fmt = useFormat();
   const child = useSelectedChild();
   const onDelete = useDeleteEntry();
   const isMoment = entry.endedAt === entry.startedAt;
@@ -94,7 +96,7 @@ function EntryForm({ entry }: { entry: Entry }) {
         <DateTimeField label="Time" value={new Date(at)} maximumDate={new Date(now)} onChange={(d) => setAt(Math.min(d.getTime(), now))} />
       ) : (
         <ThemedText type="body">
-          {momentLabel(entry.startedAt, now)} · {entryDetail(entry)}
+          {momentLabel(entry.startedAt, now, fmt.units.hour12)} · {entryDetail(entry, fmt)}
         </ThemedText>
       )}
 
@@ -113,10 +115,9 @@ function EntryForm({ entry }: { entry: Entry }) {
               <Chip key={c.contents} label={c.label} selected={bottle.contents === c.contents} onPress={() => setBottle({ ...bottle, contents: c.contents })} />
             ))}
           </View>
-          <Stepper
+          <VolumeStepper
             label="Amount"
-            value={bottle.amountMl}
-            unit="ml"
+            ml={bottle.amountMl}
             step={AMOUNT.step}
             min={AMOUNT.min}
             max={AMOUNT.max}
@@ -134,7 +135,7 @@ function EntryForm({ entry }: { entry: Entry }) {
       )}
 
       <ThemedText type="footnote" themeColor="textSecondary">
-        Last edited {momentLabel(entry.updatedAt, now)}
+        Last edited {momentLabel(entry.updatedAt, now, fmt.units.hour12)}
       </ThemedText>
 
       <Button label="Save" onPress={save} disabled={saving} />

@@ -11,6 +11,7 @@ import { listStoredStash, setStashItem } from '@/db/repositories/stash';
 import type { StashItem } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
 import { stashTotals } from '@/features/logging/stash';
+import { useFormat } from '@/features/settings/preferences';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { agoLabel } from '@/lib/time';
@@ -26,6 +27,7 @@ export default function MilkStashScreen() {
   const theme = useTheme();
   const now = useNow();
   const showUndo = useUndoToast();
+  const fmt = useFormat();
   const stored = useLiveQuery('stash_items', listStoredStash);
 
   if (!stored) return null;
@@ -35,7 +37,7 @@ export default function MilkStashScreen() {
   async function finish(item: StashItem, status: 'used' | 'discarded') {
     const { memberId } = await ensureHousehold(db);
     await setStashItem(db, item.id, { volumeMl: status === 'used' ? 0 : item.volumeMl, status }, memberId);
-    showUndo(`${item.volumeMl} ml ${status}`, () => setStashItem(db, item.id, { volumeMl: item.volumeMl, status: 'stored' }, memberId));
+    showUndo(`${fmt.volume(item.volumeMl)} ${status}`, () => setStashItem(db, item.id, { volumeMl: item.volumeMl, status: 'stored' }, memberId));
   }
 
   return (
@@ -46,7 +48,7 @@ export default function MilkStashScreen() {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <ThemedText type="headline" style={styles.totals}>
-            Fridge {totals.fridge} ml · Freezer {totals.freezer} ml
+            Fridge {fmt.volume(totals.fridge)} · Freezer {fmt.volume(totals.freezer)}
           </ThemedText>
         }
         ListEmptyComponent={
@@ -62,7 +64,7 @@ export default function MilkStashScreen() {
         renderItem={({ item }) => (
           <View style={[styles.row, { borderBottomColor: theme.border }]}>
             <View style={styles.rowText}>
-              <ThemedText type="headline">{item.volumeMl} ml</ThemedText>
+              <ThemedText type="headline">{fmt.volume(item.volumeMl)}</ThemedText>
               <ThemedText type="subhead" themeColor="textSecondary">
                 Pumped {agoLabel(item.pumpedAt, now)} ·{' '}
                 {new Date(item.pumpedAt).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}

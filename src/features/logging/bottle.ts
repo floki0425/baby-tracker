@@ -18,10 +18,10 @@ export const CONTENTS: { contents: BottleContents; label: string }[] = [
 export const AMOUNT = { min: 5, max: 500, step: 10 } as const;
 const DEFAULT_PRESETS = [60, 90, 120];
 
-/** The three most recent different amounts, newest first, topped up with common sizes. */
-export function bottlePresets(recent: Bottle[]): number[] {
+/** The three most recent different amounts, newest first, topped up with common sizes (2, 3, 4 oz in ounces). */
+export function bottlePresets(recent: Bottle[], defaults: number[] = DEFAULT_PRESETS): number[] {
   const presets: number[] = [];
-  for (const amount of [...recent.map((b) => b.details.amountMl), ...DEFAULT_PRESETS]) {
+  for (const amount of [...recent.map((b) => b.details.amountMl), ...defaults]) {
     if (!presets.includes(amount)) presets.push(amount);
     if (presets.length === 3) break;
   }

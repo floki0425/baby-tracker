@@ -17,9 +17,11 @@ import { TimerCard } from '@/features/logging/timer-card';
 import { isForgotten, type Timer } from '@/features/logging/timers';
 import { useRunningTimers } from '@/features/logging/use-running-timers';
 import { durationLabel, entryDetail } from '@/features/timeline/describe';
+import { useFormat } from '@/features/settings/preferences';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 import { ageLabel, agoLabel, toDateKey } from '@/lib/time';
+import type { Format } from '@/lib/units';
 
 const FEEDS: EntryType[] = ['breastfeed', 'bottle'];
 const DIAPERS: EntryType[] = ['diaper'];
@@ -34,10 +36,10 @@ function useLast(childId: string | undefined, types: EntryType[]) {
 }
 
 // "Ago" counts from the start of a feed and the end of a sleep, and the card says which (UX plan, Today).
-function feedCard(entry: Entry | null | undefined, now: number) {
+function feedCard(entry: Entry | null | undefined, now: number, fmt: Format) {
   if (!entry) return { value: 'No feeds yet' };
   const prefix = entry.type === 'breastfeed' ? 'Started · ' : entry.type === 'bottle' ? 'Bottle · ' : '';
-  return { value: agoLabel(entry.startedAt, now), detail: `${prefix}${entryDetail(entry)}` };
+  return { value: agoLabel(entry.startedAt, now), detail: `${prefix}${entryDetail(entry, fmt)}` };
 }
 
 function sleepCard(entry: Entry | null | undefined, now: number) {
@@ -50,6 +52,7 @@ export default function TodayScreen() {
   const children = useChildren();
   const child = useSelectedChild();
   const now = useNow();
+  const fmt = useFormat();
   const childId = child?.id;
   const lastFeed = useLast(childId, FEEDS);
   const lastDiaper = useLast(childId, DIAPERS);
@@ -81,8 +84,8 @@ export default function TodayScreen() {
         ))}
 
         <View style={styles.row}>
-          {!running('breastfeed') && <StatusCard title="Feed" tracker="feed" {...feedCard(lastFeed, now)} />}
-          <StatusCard title="Diaper" tracker="diaper" {...(lastDiaper ? { value: agoLabel(lastDiaper.startedAt, now), detail: entryDetail(lastDiaper) } : { value: 'No diapers yet' })} />
+          {!running('breastfeed') && <StatusCard title="Feed" tracker="feed" {...feedCard(lastFeed, now, fmt)} />}
+          <StatusCard title="Diaper" tracker="diaper" {...(lastDiaper ? { value: agoLabel(lastDiaper.startedAt, now), detail: entryDetail(lastDiaper, fmt) } : { value: 'No diapers yet' })} />
           {!running('sleep') && <StatusCard title="Sleep" tracker="sleep" {...sleepCard(lastSleep, now)} />}
         </View>
 

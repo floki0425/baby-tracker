@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Chip } from '@/components/ui/chip';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { Spacing } from '@/constants/theme';
+import { usePreferences } from '@/features/settings/preferences';
 import { useNow } from '@/hooks/use-now';
 import { momentLabel } from '@/lib/time';
 
@@ -22,7 +23,8 @@ const OFFSETS = [
 /** The sheet header's time chip: reads "Now"; tapping shows quick offsets and a full picker (UX plan, Time adjust). */
 export function TimeChip({ value, open, onToggle }: { value: LogTime; open: boolean; onToggle: () => void }) {
   const now = useNow();
-  const label = value === null ? 'Now' : momentLabel(value, now);
+  const { hour12 } = usePreferences();
+  const label = value === null ? 'Now' : momentLabel(value, now, hour12);
   return <Chip label={label} selected={open} onPress={onToggle} a11y={`Time: ${label}. Change time`} />;
 }
 

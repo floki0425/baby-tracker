@@ -1,6 +1,7 @@
 import type { ThemeColor } from '@/constants/theme';
 import type { Entry, EntryType } from '@/db/types';
 import { growthLabel } from '@/features/records/records';
+import type { Format } from '@/lib/units';
 
 /** One colour per tracker type (UX plan, Timeline entry row). */
 export const TRACKER: Record<EntryType, ThemeColor> = {
@@ -38,7 +39,7 @@ export function durationLabel(ms: number): string {
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The one fact parents scan for: wet or dirty, side, amount, duration. */
-export function entryDetail(entry: Entry): string {
+export function entryDetail(entry: Entry, fmt: Format): string {
   switch (entry.type) {
     case 'diaper':
       return capital(entry.details.kind);
@@ -54,13 +55,13 @@ export function entryDetail(entry: Entry): string {
         .map((s) => `${s.side === 'left' ? 'L' : 'R'} ${durationLabel(s.ms)}`)
         .join(' · ');
     case 'bottle':
-      return `${entry.details.amountMl} ml`;
+      return fmt.volume(entry.details.amountMl);
     case 'pump':
-      return entry.endedAt === null ? 'Pumping now' : `${entry.details.totalMl} ml`;
+      return entry.endedAt === null ? 'Pumping now' : fmt.volume(entry.details.totalMl);
     case 'sleep':
       return entry.endedAt ? durationLabel(entry.endedAt - entry.startedAt) : 'Asleep';
     case 'growth':
-      return growthLabel(entry.details);
+      return growthLabel(entry.details, fmt);
     case 'vaccination':
       return entry.details.dose ? `${entry.details.name} · dose ${entry.details.dose}` : entry.details.name;
     case 'milestone':

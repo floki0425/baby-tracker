@@ -7,12 +7,14 @@ import { Radius, Size, Spacing } from '@/constants/theme';
 import { listStoredStash } from '@/db/repositories/stash';
 import { useLiveQuery } from '@/db/use-live-query';
 import { stashTotals } from '@/features/logging/stash';
+import { useFormat } from '@/features/settings/preferences';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function TrackersScreen() {
   const theme = useTheme();
   const stored = useLiveQuery('stash_items', listStoredStash);
   const totals = stashTotals(stored ?? []);
+  const fmt = useFormat();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
@@ -28,8 +30,7 @@ export default function TrackersScreen() {
         />
         <TrackerRow
           title="Milk stash"
-          detail={`Fridge ${totals.fridge} ml · Freezer ${totals.freezer} ml`}
-          label={`Milk stash, fridge ${totals.fridge} millilitres, freezer ${totals.freezer} millilitres`}
+          detail={`Fridge ${fmt.volume(totals.fridge)} · Freezer ${fmt.volume(totals.freezer)}`}
           colour={theme.pump}
           onPress={() => router.push('/milk-stash')}
         />

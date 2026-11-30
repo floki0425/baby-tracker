@@ -1,6 +1,7 @@
 import type { Entry } from '@/db/types';
 import { entryDetail } from '@/features/timeline/describe';
 import { groupByDay } from '@/features/timeline/group';
+import { METRIC } from '@/lib/units';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).getTime(); // November 2026, local time
 const now = at(29, 9);
@@ -42,7 +43,7 @@ test('day totals count only what was loaded, so a filter changes them too', () =
 });
 
 test('row details show the fact parents scan for', () => {
-  expect(entryDetail(wet(now))).toBe('Wet');
+  expect(entryDetail(wet(now), METRIC)).toBe('Wet');
   const feed = entry({
     type: 'breastfeed',
     details: { segments: [
@@ -50,5 +51,5 @@ test('row details show the fact parents scan for', () => {
       { side: 'right', startedAt: 0, endedAt: 9 * 60_000 },
     ] },
   });
-  expect(entryDetail(feed)).toBe('L 12m · R 9m');
+  expect(entryDetail(feed, METRIC)).toBe('L 12m · R 9m');
 });

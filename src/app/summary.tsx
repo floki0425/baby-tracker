@@ -10,6 +10,7 @@ import { useSelectedChild } from '@/features/children/use-children';
 import { DayBars } from '@/features/summary/day-bars';
 import { summaryStart, weekSummary } from '@/features/summary/summary';
 import { durationLabel } from '@/features/timeline/describe';
+import { useFormat } from '@/features/settings/preferences';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -21,6 +22,7 @@ export default function SummaryScreen() {
   const theme = useTheme();
   const now = useNow();
   const child = useSelectedChild();
+  const fmt = useFormat();
   const childId = child?.id;
   const from = summaryStart(now); // changes only at midnight, so the query isn't rebuilt every minute
   const entries = useLiveQuery(
@@ -48,13 +50,13 @@ export default function SummaryScreen() {
         note="Breast and bottle"
       />
       {bottleMl > 0 && (
-        <DayBars title="Bottle milk" days={days} value={(d) => d.bottleMl} short={String} spoken={(n) => `${n} millilitres`} colour={theme.feed} note="Millilitres per day" />
+        <DayBars title="Bottle milk" days={days} value={(d) => d.bottleMl} short={fmt.volumeNumber} spoken={fmt.volume} colour={theme.feed} note={`${fmt.units.volume} per day`} />
       )}
       <DayBars title="Wet diapers" days={days} value={(d) => d.wet} short={String} spoken={(n) => times(n, 'wet diaper')} colour={theme.diaper} />
       <DayBars title="Dirty diapers" days={days} value={(d) => d.dirty} short={String} spoken={(n) => times(n, 'dirty diaper')} colour={theme.diaper} />
       <DayBars title="Sleep" days={days} value={(d) => d.sleepMs} short={hours} spoken={durationLabel} colour={theme.sleep} />
       {pumped && (
-        <DayBars title="Pumped" days={days} value={(d) => d.pumpMl} short={String} spoken={(n) => `${n} millilitres`} colour={theme.pump} note="Millilitres per day" />
+        <DayBars title="Pumped" days={days} value={(d) => d.pumpMl} short={fmt.volumeNumber} spoken={fmt.volume} colour={theme.pump} note={`${fmt.units.volume} per day`} />
       )}
     </ScrollView>
   );
