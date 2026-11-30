@@ -1,6 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { Share } from 'react-native';
+import * as Print from 'expo-print';
+import { Platform, Share } from 'react-native';
 
 import { rowToEntry, type EntryRow } from '@/db/repositories/entries';
 import { toCsv } from '@/features/export/csv';
@@ -28,5 +29,18 @@ export async function shareCsv(db: SQLiteDatabase, fmt: Format) {
   const file = new File(Paths.cache, `BabyTrack ${toDateKey(new Date())}.csv`);
   file.create({ overwrite: true });
   file.write(csv);
+  await Share.share({ url: file.uri });
+}
+
+/**
+ * An HTML report as a PDF in the share sheet, so a parent can AirDrop, mail or print it for the
+ * doctor. On web the browser's print dialog does the same job.
+ */
+export async function sharePdf(html: string, fileName: string) {
+  if (Platform.OS === 'web') return Print.printAsync({ html });
+  const { uri } = await Print.printToFileAsync({ html });
+  const file = new File(Paths.cache, fileName); // a readable name instead of the random one
+  file.create({ overwrite: true });
+  await new File(uri).copy(file);
   await Share.share({ url: file.uri });
 }

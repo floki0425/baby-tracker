@@ -1,12 +1,15 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { useCallback } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Button } from '@/components/ui/button';
 import { Spacing } from '@/constants/theme';
-import { entriesSince } from '@/db/repositories/entries';
+import { entriesSince, listEntries } from '@/db/repositories/entries';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useSelectedChild } from '@/features/children/use-children';
+import { doctorSummaryHtml, summaryFileName } from '@/features/export/doctor-summary';
+import { sharePdf } from '@/features/export/export';
 import { DayBars } from '@/features/summary/day-bars';
 import { summaryStart, weekSummary } from '@/features/summary/summary';
 import { durationLabel } from '@/features/timeline/describe';
@@ -30,7 +33,37 @@ export default function SummaryScreen() {
     useCallback((db: SQLiteDatabase) => (childId ? entriesSince(db, childId, from) : Promise.resolve([])), [childId, from]),
   );
 
-  if (!child || !entries) return null;
+  const records = useLiveQuery(
+    'entries',
+    useCallback(
+      (db: SQLiteDatabase) => (childId ? listEntries(db, childId, { types: ['growth', 'vaccination'], limit: 500 }) : Promise.resolve([])),
+      [childId],
+    ),
+  );
+  const [sharing, setSharing] = useState(false);
+
+  if (!child || !entries || !records) return null;
+
+  // shortcut: open to every household until items 20-21 add the Plus entitlement (the PDF is Plus).
+  async function share() {
+    if (!child || !entries || !records) return;
+    setSharing(true);
+    try {
+      const html = doctorSummaryHtml({
+        child,
+        week: entries,
+        growth: records.filter((e) => e.type === 'growth'),
+        vaccinations: records.filter((e) => e.type === 'vaccination'),
+        now: Date.now(),
+        fmt,
+      });
+      await sharePdf(html, summaryFileName(child.name, Date.now()));
+    } catch {
+      Alert.alert("Couldn't make the PDF", 'Please try again.');
+    } finally {
+      setSharing(false);
+    }
+  }
   const days = weekSummary(entries, now);
   const bottleMl = days.reduce((s, d) => s + d.bottleMl, 0);
   const pumped = days.some((d) => d.pumps > 0);
@@ -58,6 +91,10 @@ export default function SummaryScreen() {
       {pumped && (
         <DayBars title="Pumped" days={days} value={(d) => d.pumpMl} short={fmt.volumeNumber} spoken={fmt.volume} colour={theme.pump} note={`${fmt.units.volume} per day`} />
       )}
+      <Button label={sharing ? 'Making the PDF…' : 'Share as PDF for the doctor'} variant="secondary" disabled={sharing} onPress={share} />
+      <ThemedText type="footnote" themeColor="textSecondary">
+        The PDF adds the latest growth, the vaccines you logged and this week&apos;s notes.
+      </ThemedText>
     </ScrollView>
   );
 }
