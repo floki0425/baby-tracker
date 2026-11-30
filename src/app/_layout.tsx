@@ -6,6 +6,7 @@ import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { UndoToastProvider } from '@/components/undo-toast';
 import { Colors, Radius } from '@/constants/theme';
 import { DatabaseProvider } from '@/db/client';
+import { StashAlertsRunner } from '@/features/logging/stash-alerts-runner';
 import { SyncRunner } from '@/sync/sync-runner';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -35,6 +36,7 @@ export default function RootLayout() {
         <AnimatedSplashOverlay />
         <DatabaseProvider>
           <SyncRunner />
+          <StashAlertsRunner />
           <UndoToastProvider>
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />

@@ -127,6 +127,15 @@ export async function entriesSince(db: SQLiteDatabase, childId: Id, from: EpochM
   return rows.map(rowToEntry);
 }
 
+/** Every child's bottles started at or after `from`: the stash is the household's, so twins draw on one supply. */
+export async function householdBottlesSince(db: SQLiteDatabase, from: EpochMs): Promise<Entry[]> {
+  const rows = await db.getAllAsync<EntryRow>(
+    "SELECT * FROM entries WHERE type = 'bottle' AND deleted_at IS NULL AND started_at >= ? ORDER BY started_at",
+    [from],
+  );
+  return rows.map(rowToEntry);
+}
+
 /** The latest entry of some types, e.g. the dashboard's "last diaper" or "last feed" (breast or bottle). */
 export async function lastEntry(db: SQLiteDatabase, childId: Id, types: readonly EntryType[]): Promise<Entry | null> {
   const row = await db.getFirstAsync<EntryRow>(

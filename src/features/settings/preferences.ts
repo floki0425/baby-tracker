@@ -3,10 +3,11 @@ import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 import { Appearance } from 'react-native';
 
+import type { StashLimits } from '@/features/logging/stash-alerts';
 import { makeFormat, type Units } from '@/lib/units';
 
 export type AppearancePref = 'system' | 'light' | 'dark';
-export interface Preferences extends Units {
+export interface Preferences extends Units, StashLimits {
   appearance: AppearancePref;
 }
 
@@ -19,6 +20,8 @@ export function regionDefaults(measurement: 'metric' | 'us' | 'uk' | null, uses2
     length: us ? 'in' : 'cm',
     hour12: uses24hourClock === null ? us : !uses24hourClock,
     appearance: 'system',
+    fridgeDays: null, // stash age alerts start off: the limits are the parent's, never ours
+    freezerMonths: null,
   };
 }
 
