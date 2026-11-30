@@ -6,7 +6,7 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => 'uuid-1' })); // native modu
 
 const child: Child = {
   id: 'c1', householdId: 'h1', name: 'Ava', birthDate: '2026-11-01', dueDate: null, feedingType: null,
-  colour: 'sleep', archivedAt: null, updatedAt: 0, updatedBy: 'm1', deletedAt: null,
+  colour: 'sleep', archivedAt: null, routine: null, updatedAt: 0, updatedBy: 'm1', deletedAt: null,
 };
 
 test('a diaper is a moment for the child, in the household, by the member', () => {

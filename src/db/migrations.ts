@@ -55,6 +55,8 @@ INSERT INTO household_members_new SELECT id, household_id, user_id, display_name
 DROP TABLE household_members;
 ALTER TABLE household_members_new RENAME TO household_members;
 `,
+  // 3: a child's daily routine checklist (R3), as JSON text.
+  `ALTER TABLE children ADD COLUMN routine TEXT;`,
 ];
 
 type MigratableDb = Pick<SQLiteDatabase, 'execAsync' | 'getFirstAsync' | 'withTransactionAsync'>;

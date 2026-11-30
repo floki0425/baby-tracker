@@ -18,6 +18,7 @@ export interface Child extends SyncFields {
   feedingType: 'breast' | 'bottle' | 'both' | 'unsure' | null;
   colour: string; // a tracker-style palette key, not a hex
   archivedAt: EpochMs | null;
+  routine: string[] | null; // the daily checklist's items; null until the parent sets one (R3)
 }
 
 export interface EntryBase extends SyncFields {
@@ -40,7 +41,14 @@ export type Entry =
   | (EntryBase & { type: 'sleep'; details: { label: 'nap' | 'night' } })
   | (EntryBase & { type: 'growth'; details: { weightG: number | null; lengthMm: number | null; headMm: number | null; source: 'home' | 'clinic' } })
   | (EntryBase & { type: 'vaccination'; details: { name: string; dose: number | null; provider: string | null } })
-  | (EntryBase & { type: 'milestone'; details: { title: string; photoPath: string | null } });
+  | (EntryBase & { type: 'milestone'; details: { title: string; photoPath: string | null } })
+  | (EntryBase & { type: 'meal'; details: { meal: MealKind; foods: string[]; eaten: Eaten | null; newFood: boolean; reaction: string | null } })
+  | (EntryBase & { type: 'potty'; details: { result: PottyResult; output: 'pee' | 'poop' | 'both' | null; prompted: boolean | null } })
+  | (EntryBase & { type: 'routine'; details: { item: string } }); // one ticked checklist item
+
+export type MealKind = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export type Eaten = 'none' | 'some' | 'most' | 'all';
+export type PottyResult = 'success' | 'accident' | 'nothing';
 
 export type EntryType = Entry['type'];
 

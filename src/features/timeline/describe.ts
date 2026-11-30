@@ -13,6 +13,9 @@ export const TRACKER: Record<EntryType, Tracker> = {
   growth: 'growth',
   vaccination: 'health',
   milestone: 'milestone',
+  meal: 'meal',
+  potty: 'potty',
+  routine: 'routine',
 };
 
 const TITLES: Record<EntryType, string> = {
@@ -24,6 +27,9 @@ const TITLES: Record<EntryType, string> = {
   growth: 'Growth',
   vaccination: 'Vaccination',
   milestone: 'Milestone',
+  meal: 'Meal',
+  potty: 'Potty',
+  routine: 'Routine',
 };
 
 export const entryTitle = (entry: Entry) => TITLES[entry.type];
@@ -66,5 +72,17 @@ export function entryDetail(entry: Entry, fmt: Format): string {
       return entry.details.dose ? `${entry.details.name} · dose ${entry.details.dose}` : entry.details.name;
     case 'milestone':
       return entry.details.title;
+    case 'meal': {
+      // `?? []`: server details are only checked to be an object (sync rows), so stay forgiving.
+      const foods = (entry.details.foods ?? []).join(', ');
+      const eaten = entry.details.eaten ? `ate ${entry.details.eaten}` : null;
+      return [capital(entry.details.meal ?? 'meal'), foods || null, eaten, entry.details.newFood ? 'new food' : null].filter(Boolean).join(' · ');
+    }
+    case 'potty':
+      return [capital(entry.details.result ?? 'attempt'), entry.details.output, entry.details.prompted === false ? 'on their own' : null]
+        .filter(Boolean)
+        .join(' · ');
+    case 'routine':
+      return entry.details.item;
   }
 }

@@ -13,6 +13,9 @@ import { stashTotals } from '@/features/logging/stash';
 import { useFormat } from '@/features/settings/preferences';
 import { useTheme } from '@/hooks/use-theme';
 
+// Meals and potty have no history screen of their own: the Timeline, filtered, is their history.
+const openHistory = (filter: string) => router.navigate({ pathname: '/timeline', params: { filter, at: String(Date.now()) } });
+
 export default function TrackersScreen() {
   const theme = useTheme();
   const stored = useLiveQuery('stash_items', listStoredStash);
@@ -45,6 +48,24 @@ export default function TrackersScreen() {
           detail={`Fridge ${fmt.volume(totals.fridge)} · Freezer ${fmt.volume(totals.freezer)}`}
           tracker="pump"
           onPress={() => router.push('/milk-stash')}
+        />
+        <TrackerRow
+          title="Meals"
+          detail="What was offered and eaten, new foods"
+          tracker="meal"
+          onPress={() => openHistory('Meals')}
+        />
+        <TrackerRow
+          title="Potty"
+          detail="Attempts, successes and accidents"
+          tracker="potty"
+          onPress={() => openHistory('Potty')}
+        />
+        <TrackerRow
+          title="Routine"
+          detail="Today's checklist"
+          tracker="routine"
+          onPress={() => router.push('/routine')}
         />
         <TrackerRow
           title="Growth"

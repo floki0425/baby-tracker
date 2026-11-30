@@ -4,7 +4,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { Radius, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export type Tracker = 'feed' | 'diaper' | 'sleep' | 'pump' | 'growth' | 'health' | 'milestone';
+export type Tracker = 'feed' | 'diaper' | 'sleep' | 'pump' | 'growth' | 'health' | 'milestone' | 'meal' | 'potty' | 'routine';
 
 // Phase 3 icon choices. Phosphor has no bottle or diaper icon yet: the drop and baby face stand in (H1).
 const ICONS: Record<Tracker, IconName> = {
@@ -15,6 +15,9 @@ const ICONS: Record<Tracker, IconName> = {
   growth: 'ruler',
   health: 'syringe',
   milestone: 'star',
+  meal: 'forkKnife',
+  potty: 'toilet',
+  routine: 'listChecks',
 };
 
 /** Phase 3 tracker badge: a square tinted in the tracker colour, its icon inside. */

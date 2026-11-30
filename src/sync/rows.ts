@@ -6,7 +6,7 @@ export type Row = Record<string, unknown>;
 export const SYNCED_TABLES = ['households', 'household_members', 'children', 'stash_items', 'entries'] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
-const ENTRY_TYPES = ['breastfeed', 'bottle', 'pump', 'diaper', 'sleep', 'growth', 'vaccination', 'milestone'];
+const ENTRY_TYPES = ['breastfeed', 'bottle', 'pump', 'diaper', 'sleep', 'growth', 'vaccination', 'milestone', 'meal', 'potty', 'routine'];
 
 /** Last edit wins: the later phone time, ties broken by member id so both sides agree. */
 export function isNewer(a: Row, b: Row): boolean {
@@ -37,7 +37,7 @@ const VALID: Record<SyncedTable, (r: Row) => boolean> = {
   households: (r) => str(r.owner_member_id),
   household_members: (r) => str(r.household_id) && strOrNull(r.user_id) && str(r.display_name) && ['owner', 'coparent', 'logger', 'viewer'].includes(r.role as string),
   children: (r) =>
-    str(r.household_id) && str(r.name) && /^\d{4}-\d{2}-\d{2}$/.test(String(r.birth_date)) && strOrNull(r.due_date) && str(r.colour) && numOrNull(r.archived_at),
+    str(r.household_id) && str(r.name) && /^\d{4}-\d{2}-\d{2}$/.test(String(r.birth_date)) && strOrNull(r.due_date) && str(r.colour) && numOrNull(r.archived_at) && strOrNull(r.routine ?? null),
   stash_items: (r) =>
     str(r.household_id) && num(r.volume_ml) && num(r.pumped_at) && (r.location === 'fridge' || r.location === 'freezer') && ['stored', 'used', 'discarded'].includes(String(r.status)),
   entries: (r) =>

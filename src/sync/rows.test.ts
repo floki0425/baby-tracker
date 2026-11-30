@@ -33,7 +33,7 @@ test('server rows are validated and converted; bad ones are refused, not crashed
   const local = fromServer('entries', serverEntry)!;
   expect(local.details).toBe('{"kind":"wet","colour":null,"consistency":null}');
   expect(local).not.toHaveProperty('server_updated_at');
-  expect(fromServer('entries', { ...serverEntry, type: 'meal' })).toBeNull();
+  expect(fromServer('entries', { ...serverEntry, type: 'bath' })).toBeNull(); // a type this version doesn't know
   expect(fromServer('entries', { ...serverEntry, details: '[]' })).toBeNull();
   expect(fromServer('entries', { ...serverEntry, updated_at: '1' })).toBeNull();
   expect(fromServer('children', { id: 'c', household_id: 'h', name: 'Ava', birth_date: '2026-11', due_date: null, colour: 'feed', archived_at: null, updated_at: 1, updated_by: 'm', deleted_at: null })).toBeNull();

@@ -35,6 +35,8 @@ const SHEETS = [
   { label: 'Growth', href: '/log/growth' },
   { label: 'Vaccination', href: '/log/vaccination' },
   { label: 'Milestone', href: '/log/milestone' },
+  { label: 'Meal', href: '/log/meal' },
+  { label: 'Potty', href: '/log/potty' },
 ] as const;
 
 function openLogMenu() {

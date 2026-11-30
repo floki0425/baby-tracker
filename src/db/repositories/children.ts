@@ -37,9 +37,20 @@ interface ChildRow {
   feeding_type: string | null;
   colour: string;
   archived_at: number | null;
+  routine: string | null;
   updated_at: number;
   updated_by: string;
   deleted_at: number | null;
+}
+
+/** The stored checklist, or null when unset or unreadable (it arrives through sync as text). */
+export function parseRoutine(text: string | null | undefined): string[] | null {
+  try {
+    const items: unknown = text ? JSON.parse(text) : null;
+    return Array.isArray(items) && items.every((i) => typeof i === 'string') ? items : null;
+  } catch {
+    return null;
+  }
 }
 
 function rowToChild(row: ChildRow): Child {
@@ -52,6 +63,7 @@ function rowToChild(row: ChildRow): Child {
     feedingType: row.feeding_type as Child['feedingType'],
     colour: row.colour,
     archivedAt: row.archived_at,
+    routine: parseRoutine(row.routine),
     updatedAt: row.updated_at,
     updatedBy: row.updated_by,
     deletedAt: row.deleted_at,
@@ -131,4 +143,12 @@ export async function setFeedingType(db: SQLiteDatabase, ids: Id[], feedingType:
   for (const id of ids) {
     await db.runAsync('UPDATE children SET feeding_type = ?, updated_at = ?, updated_by = ?, dirty = 1 WHERE id = ?', [feedingType, Date.now(), memberId, id]);
   }
+}
+
+/** The child's daily routine checklist (R3); null puts back the default. */
+export async function setRoutine(db: SQLiteDatabase, id: Id, items: string[] | null) {
+  const { memberId } = await ensureHousehold(db);
+  await db.runAsync('UPDATE children SET routine = ?, updated_at = ?, updated_by = ?, dirty = 1 WHERE id = ?', [
+    items ? JSON.stringify(items) : null, Date.now(), memberId, id,
+  ]);
 }

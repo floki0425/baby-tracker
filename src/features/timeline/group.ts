@@ -11,6 +11,9 @@ export const FILTERS: { label: string; types: EntryType[] | null }[] = [
   { label: 'Growth', types: ['growth'] },
   { label: 'Health', types: ['vaccination'] },
   { label: 'Milestones', types: ['milestone'] },
+  { label: 'Meals', types: ['meal'] },
+  { label: 'Potty', types: ['potty'] },
+  { label: 'Routine', types: ['routine'] },
 ];
 
 export interface DaySection {

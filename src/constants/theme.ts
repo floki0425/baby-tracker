@@ -39,6 +39,10 @@ export const Colors = {
     growth: '#5A7A24',
     health: '#2D6BAA',
     milestone: '#9A6A0C',
+    // shortcut: Meal, Potty and Routine colours are picked here (Phase 3 left them open); a design pass may change them.
+    meal: '#2E7D4F',
+    potty: '#7A5230',
+    routine: '#56657A',
   },
   dark: {
     canvas: '#1C1411',
@@ -61,6 +65,9 @@ export const Colors = {
     growth: '#A9C96C',
     health: '#82B6EC',
     milestone: '#E8B24C',
+    meal: '#7BCB95',
+    potty: '#D9A47E',
+    routine: '#AEBBCC',
   },
 } as const;
 
