@@ -1,4 +1,4 @@
-import { ageLabel, agoLabel, fromDateKey, monthsOld, toDateKey } from '@/lib/time';
+import { ageLabel, agoLabel, fromDateKey, momentForDay, monthsOld, toDateKey } from '@/lib/time';
 
 test.each([
   ['2026-11-29', 'Born today'],
@@ -43,4 +43,13 @@ test.each([
 ])('%i ms before now reads "%s"', (ago, label) => {
   const now = Date.UTC(2026, 10, 29, 12);
   expect(agoLabel(now - ago, now)).toBe(label);
+});
+
+test('a day-picked log is stored now if today, at midday otherwise, and keeps its time when the day is unchanged', () => {
+  const now = new Date(2026, 10, 29, 9, 30).getTime();
+  const kept = new Date(2026, 10, 20, 15, 0).getTime();
+  expect(momentForDay('2026-11-29', now)).toBe(now);
+  expect(momentForDay('2026-11-25', now)).toBe(new Date(2026, 10, 25, 12).getTime());
+  expect(momentForDay('2026-11-20', now, kept)).toBe(kept);
+  expect(momentForDay('2026-11-21', now, kept)).toBe(new Date(2026, 10, 21, 12).getTime());
 });

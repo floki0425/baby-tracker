@@ -1,5 +1,6 @@
 import type { ThemeColor } from '@/constants/theme';
 import type { Entry, EntryType } from '@/db/types';
+import { growthLabel } from '@/features/records/records';
 
 /** One colour per tracker type (UX plan, Timeline entry row). */
 export const TRACKER: Record<EntryType, ThemeColor> = {
@@ -59,9 +60,9 @@ export function entryDetail(entry: Entry): string {
     case 'sleep':
       return entry.endedAt ? durationLabel(entry.endedAt - entry.startedAt) : 'Asleep';
     case 'growth':
-      return entry.details.weightG ? `${(entry.details.weightG / 1000).toFixed(2)} kg` : 'Measured';
+      return growthLabel(entry.details);
     case 'vaccination':
-      return entry.details.name;
+      return entry.details.dose ? `${entry.details.name} · dose ${entry.details.dose}` : entry.details.name;
     case 'milestone':
       return entry.details.title;
   }

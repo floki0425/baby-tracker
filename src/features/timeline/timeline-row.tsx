@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -5,16 +6,26 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import type { Entry } from '@/db/types';
+import { photoUri } from '@/features/records/photo';
 import { entryDetail, entryTitle, TRACKER } from '@/features/timeline/describe';
 import { useTheme } from '@/hooks/use-theme';
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const date = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** Time ("02:14", or "02:14–02:41" when timed), tracker badge, title, key detail; swipe left to delete. */
-export function TimelineRow({ entry, onDelete }: { entry: Entry; onDelete: (entry: Entry) => void }) {
+/**
+ * Time ("02:14", or "02:14–02:41" when timed), tracker badge, title, key detail; swipe left to delete.
+ * `showDate` shows the date instead, for tracker histories that aren't grouped by day.
+ */
+export function TimelineRow({ entry, onDelete, showDate = false }: { entry: Entry; onDelete: (entry: Entry) => void; showDate?: boolean }) {
   const theme = useTheme();
   const timed = entry.endedAt !== entry.startedAt;
-  const time = timed && entry.endedAt ? `${clock(entry.startedAt)}–${clock(entry.endedAt)}` : clock(entry.startedAt);
+  const time = showDate
+    ? date(entry.startedAt)
+    : timed && entry.endedAt
+      ? `${clock(entry.startedAt)}–${clock(entry.endedAt)}`
+      : clock(entry.startedAt);
+  const photo = entry.type === 'milestone' ? entry.details.photoPath : null;
   const title = entryTitle(entry);
   const detail = entryDetail(entry);
 
@@ -38,7 +49,7 @@ export function TimelineRow({ entry, onDelete }: { entry: Entry; onDelete: (entr
       )}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${detail}, ${time}${entry.note ? ', has a note' : ''}. Open`}
+        accessibilityLabel={`${title}, ${detail}, ${time}${entry.note ? ', has a note' : ''}${photo ? ', has a photo' : ''}. Open`}
         accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete(entry)}
         onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
@@ -53,7 +64,8 @@ export function TimelineRow({ entry, onDelete }: { entry: Entry; onDelete: (entr
             {detail}
           </ThemedText>
         </View>
-        {entry.note && (
+        {photo && <Image source={{ uri: photoUri(photo) }} style={styles.thumb} contentFit="cover" />}
+        {entry.note && !photo && (
           <ThemedText type="caption" themeColor="textSecondary">
             Note
           </ThemedText>
@@ -75,5 +87,6 @@ const styles = StyleSheet.create({
   time: { width: 96 },
   badge: { width: 28, height: 28, borderRadius: Radius.sm },
   text: { flex: 1 },
+  thumb: { width: 44, height: 44, borderRadius: Radius.sm },
   delete: { width: 96, alignItems: 'center', justifyContent: 'center' },
 });

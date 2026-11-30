@@ -74,3 +74,12 @@ export function momentLabel(ms: number, nowMs: number): string {
 
 /** Times over 7 days old ask first, to catch a wrong-day slip (UX plan, Time adjust). */
 export const needsOldTimeConfirm = (at: number, now: number) => now - at > 7 * DAY_MS;
+
+/**
+ * The moment to store for a log chosen by calendar day (growth, vaccine, milestone): now if it is
+ * today, midday otherwise. Editing keeps the original moment while the day is unchanged.
+ */
+export function momentForDay(key: string, now: number, keep: number | null = null): number {
+  if (keep !== null && toDateKey(new Date(keep)) === key) return keep;
+  return key === toDateKey(new Date(now)) ? now : fromDateKey(key).getTime();
+}

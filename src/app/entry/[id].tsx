@@ -18,6 +18,8 @@ import { useSelectedChild } from '@/features/children/use-children';
 import { AMOUNT, CONTENTS } from '@/features/logging/bottle';
 import { DIAPER_KINDS, type DiaperKind } from '@/features/logging/diaper';
 import { pastSleepError, SLEEP_LABELS } from '@/features/logging/sleep';
+import { RecordSheet } from '@/features/records/record-sheet';
+import { isRecord } from '@/features/records/records';
 import { entryDetail, entryTitle } from '@/features/timeline/describe';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
 import { useNow } from '@/hooks/use-now';
@@ -29,7 +31,9 @@ export default function EntrySheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const entry = useLiveQuery('entries', useCallback((db: SQLiteDatabase) => getEntry(db, id), [id]));
   // Remount the form when someone else's edit lands, so it never saves over a newer version.
-  return entry ? <EntryForm key={entry.updatedAt} entry={entry} /> : null;
+  if (!entry) return null;
+  if (isRecord(entry)) return <RecordSheet key={entry.updatedAt} type={entry.type} existing={entry} />;
+  return <EntryForm key={entry.updatedAt} entry={entry} />;
 }
 
 function EntryForm({ entry }: { entry: Entry }) {

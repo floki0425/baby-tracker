@@ -43,6 +43,10 @@ export default function RootLayout() {
               <Stack.Screen name="log/sleep" options={{ ...SHEET, sheetAllowedDetents: [0.5, 1] }} />
               <Stack.Screen name="log/pump" options={{ ...SHEET, sheetAllowedDetents: [0.75, 1] }} />
               <Stack.Screen name="milk-stash" options={{ headerShown: true, title: 'Milk stash', headerBackTitle: 'Trackers' }} />
+              <Stack.Screen name="log/growth" options={{ ...SHEET, sheetAllowedDetents: [1] }} />
+              <Stack.Screen name="log/vaccination" options={{ ...SHEET, sheetAllowedDetents: [1] }} />
+              <Stack.Screen name="log/milestone" options={{ ...SHEET, sheetAllowedDetents: [1] }} />
+              <Stack.Screen name="history/[type]" options={{ headerShown: true, headerBackTitle: 'Trackers' }} />
               <Stack.Screen name="summary" options={{ headerShown: true, title: '7-day summary', headerBackTitle: 'Trackers' }} />
               <Stack.Screen name="entry/[id]" options={{ ...SHEET, sheetAllowedDetents: [0.7, 1] }} />
               <Stack.Screen name="timer/[id]" options={{ presentation: 'modal' }} />

@@ -33,9 +33,24 @@ export default function TrackersScreen() {
           colour={theme.pump}
           onPress={() => router.push('/milk-stash')}
         />
-        <ThemedText type="subhead" themeColor="textSecondary">
-          Growth, vaccines and milestones arrive in backlog item 11.
-        </ThemedText>
+        <TrackerRow
+          title="Growth"
+          detail="Weight, length and head circumference"
+          colour={theme.growth}
+          onPress={() => router.push('/history/growth')}
+        />
+        <TrackerRow
+          title="Vaccinations"
+          detail="The vaccines you've logged"
+          colour={theme.health}
+          onPress={() => router.push('/history/vaccination')}
+        />
+        <TrackerRow
+          title="Milestones"
+          detail="Firsts, with photos"
+          colour={theme.milestone}
+          onPress={() => router.push('/history/milestone')}
+        />
       </View>
     </SafeAreaView>
   );
