@@ -34,6 +34,13 @@ export default function TrackersScreen() {
           onPress={() => router.push('/summary')}
         />
         <TrackerRow
+          title="Insights"
+          detail="30-day patterns in feeds, pumping, sleep and growth"
+          tracker="feed"
+          icon="chartBar"
+          onPress={() => router.push('/insights')}
+        />
+        <TrackerRow
           title="Milk stash"
           detail={`Fridge ${fmt.volume(totals.fridge)} · Freezer ${fmt.volume(totals.freezer)}`}
           tracker="pump"

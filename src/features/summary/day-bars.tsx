@@ -2,7 +2,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
-import type { SummaryDay } from '@/features/summary/summary';
 import { useTheme } from '@/hooks/use-theme';
 
 const CHART_HEIGHT = 96;
@@ -10,8 +9,9 @@ const CHART_HEIGHT = 96;
 /**
  * A titled 7-day bar chart. The bars are drawn with Views; screen readers get the same numbers
  * as one label ("Mon 8, Tue 7, …"), since a bar's height means nothing read aloud.
+ * `compact` fits 30 bars: no values above them, and a label on every 7th day counted back from today.
  */
-export function DayBars({
+export function DayBars<T extends { key: string; label: string }>({
   title,
   days,
   value,
@@ -19,14 +19,16 @@ export function DayBars({
   spoken,
   colour,
   note,
+  compact = false,
 }: {
   title: string;
-  days: SummaryDay[];
-  value: (d: SummaryDay) => number;
+  days: T[];
+  value: (d: T) => number;
   short: (n: number) => string; // fits above a bar
   spoken: (n: number) => string;
   colour: string;
   note?: string;
+  compact?: boolean;
 }) {
   const theme = useTheme();
   const values = days.map(value);
@@ -43,15 +45,17 @@ export function DayBars({
         </ThemedText>
       )}
       <View
-        style={styles.chart}
+        style={[styles.chart, compact && styles.compact]}
         accessible
         accessibilityLabel={`${title}: ${days.map((d, i) => `${d.label} ${spoken(values[i])}`).join(', ')}`}>
         {days.map((d, i) => (
           <View key={d.key} style={styles.column}>
-            <ThemedText type="caption" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>
-              {values[i] ? short(values[i]) : ''}
-            </ThemedText>
-            <View style={styles.track}>
+            {!compact && (
+              <ThemedText type="caption" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>
+                {values[i] ? short(values[i]) : ''}
+              </ThemedText>
+            )}
+            <View style={[styles.track, compact && styles.compactTrack]}>
               <View
                 style={[
                   styles.bar,
@@ -59,8 +63,13 @@ export function DayBars({
                 ]}
               />
             </View>
-            <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1} maxFontSizeMultiplier={1.3}>
-              {d.label}
+            <ThemedText
+              type="caption"
+              themeColor="textSecondary"
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.3}
+              style={compact && styles.compactLabel}>
+              {!compact || (days.length - 1 - i) % 7 === 0 ? d.label : ' '}
             </ThemedText>
           </View>
         ))}
@@ -74,5 +83,8 @@ const styles = StyleSheet.create({
   chart: { flexDirection: 'row', gap: Spacing[4], paddingTop: Spacing[4] },
   column: { flex: 1, alignItems: 'center', gap: Spacing[4] },
   track: { height: CHART_HEIGHT, width: '70%', justifyContent: 'flex-end' },
+  compact: { gap: 1 },
+  compactTrack: { width: '100%' },
+  compactLabel: { width: 32, textAlign: 'center' }, // wider than its bar; overflows into the unlabelled neighbours
   bar: { borderTopLeftRadius: Radius.sm, borderTopRightRadius: Radius.sm },
 });
