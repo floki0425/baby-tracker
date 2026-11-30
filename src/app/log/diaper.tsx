@@ -10,7 +10,7 @@ import { TextField } from '@/components/ui/text-field';
 import { resolveLogTime, TimeChip, TimeChoices, type LogTime } from '@/components/ui/time-chip';
 import { useUndoToast } from '@/components/undo-toast';
 import { Radius, Size, Spacing } from '@/constants/theme';
-import { useSelectedChild } from '@/features/children/use-children';
+import { useLogFor } from '@/features/children/log-for';
 import { DIAPER_KINDS, logDiaper, type DiaperKind } from '@/features/logging/diaper';
 import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,7 +21,7 @@ export default function DiaperSheet() {
   const db = useSQLiteContext();
   const theme = useTheme();
   const large = useLargeText();
-  const child = useSelectedChild();
+  const { targets, names, chips } = useLogFor();
   const showUndo = useUndoToast();
   const [time, setTime] = useState<LogTime>(null);
   const [timeOpen, setTimeOpen] = useState(false);
@@ -29,16 +29,17 @@ export default function DiaperSheet() {
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
-  if (!child) return null;
+  if (targets.length === 0) return null;
 
   async function save(kind: DiaperKind, label: string, at: number) {
-    if (!child || saving) return;
+    if (saving) return;
     setSaving(true);
     try {
-      const undo = await logDiaper(db, { child, kind, at, note });
+      // Both: one entry per child, so their histories stay separate; one Undo removes both.
+      const undos = await Promise.all(targets.map((child) => logDiaper(db, { child, kind, at, note })));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       router.back();
-      showUndo(`${label} diaper logged for ${child.name}`, undo);
+      showUndo(`${label} diaper logged for ${names}`, () => Promise.all(undos.map((u) => u())));
     } catch {
       setSaving(false);
       Alert.alert("Couldn't save the diaper", 'Please try again.');
@@ -58,10 +59,11 @@ export default function DiaperSheet() {
     <ScrollView style={{ backgroundColor: theme.sheet }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.header}>
         <ThemedText type="title2" accessibilityRole="header" style={styles.title}>
-          Diaper for {child.name}
+          Diaper for {names}
         </ThemedText>
         <TimeChip value={time} open={timeOpen} onToggle={() => setTimeOpen((o) => !o)} />
       </View>
+      {chips}
       {timeOpen && <TimeChoices value={time} onChange={setTime} />}
 
       <View style={styles.grid}>
@@ -69,7 +71,7 @@ export default function DiaperSheet() {
           <Pressable
             key={kind}
             accessibilityRole="button"
-            accessibilityLabel={`Log ${label.toLowerCase()} diaper for ${child.name}`}
+            accessibilityLabel={`Log ${label.toLowerCase()} diaper for ${names}`}
             disabled={saving}
             onPress={() => onKind(kind, label)}
             style={({ pressed }) => [styles.kind, large && { flexBasis: '100%' }, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.diaper }]}>

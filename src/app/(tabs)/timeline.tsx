@@ -9,6 +9,7 @@ import { Spacing } from '@/constants/theme';
 import { listEntries } from '@/db/repositories/entries';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useSession } from '@/features/account/auth';
+import { ChildHeader } from '@/features/children/child-header';
 import { useSelectedChild } from '@/features/children/use-children';
 import { initials, useMembers } from '@/features/household/household';
 import { FILTERS, groupByDay } from '@/features/timeline/group';
@@ -66,6 +67,7 @@ export default function TimelineScreen() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
+            <ChildHeader compact />
             <ThemedText type="titleLarge" accessibilityRole="header">
               Timeline
             </ThemedText>

@@ -18,6 +18,8 @@ import { lastEntry, listEntries } from '@/db/repositories/entries';
 import { listStoredStash } from '@/db/repositories/stash';
 import type { Child, Side } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
+import { useLogFor } from '@/features/children/log-for';
+import { childNames } from '@/features/children/selection';
 import { useSelectedChild } from '@/features/children/use-children';
 import { asBreastfeed, logPastFeed, runningFeed, startFeed, stopFeed } from '@/features/logging/breastfeed';
 import { currentSide } from '@/features/logging/breastfeed-timer';
@@ -47,6 +49,7 @@ const MODES = [
 export default function FeedSheet() {
   const theme = useTheme();
   const child = useSelectedChild();
+  const forBottle = useLogFor();
   const childId = child?.id;
   const lastFeed = useLiveQuery(
     'entries',
@@ -64,13 +67,14 @@ export default function FeedSheet() {
     <ScrollView style={{ backgroundColor: theme.sheet }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.header}>
         <ThemedText type="title2" accessibilityRole="header" style={styles.title}>
-          Feed for {child.name}
+          Feed for {mode === 'bottle' ? forBottle.names : child.name}
         </ThemedText>
         {mode === 'bottle' && <TimeChip value={time} open={timeOpen} onToggle={() => setTimeOpen((o) => !o)} />}
       </View>
+      {mode === 'bottle' && forBottle.chips}
       {mode === 'bottle' && timeOpen && <TimeChoices value={time} onChange={setTime} />}
       <Segmented options={MODES} value={mode} onChange={setChosen} />
-      {mode === 'breast' ? <BreastPart child={child} /> : <BottlePart child={child} time={time} />}
+      {mode === 'breast' ? <BreastPart child={child} /> : <BottlePart child={child} targets={forBottle.targets} time={time} />}
     </ScrollView>
   );
 }
@@ -140,16 +144,17 @@ function BreastPart({ child }: { child: Child }) {
   );
 }
 
-function BottlePart({ child, time }: { child: Child; time: LogTime }) {
+function BottlePart({ child, targets, time }: { child: Child; targets: Child[]; time: LogTime }) {
   const recent = useLiveQuery(
     'entries',
     useCallback((d: SQLiteDatabase) => listEntries(d, child.id, { limit: 20, types: ['bottle'] }), [child.id]),
   ) as Bottle[] | undefined;
   // The form mounts once the recent bottles are read, so its remembered contents and amount start right.
-  return recent ? <BottleForm child={child} time={time} recent={recent} /> : null;
+  return recent ? <BottleForm targets={targets} time={time} recent={recent} /> : null;
 }
 
-function BottleForm({ child, time, recent }: { child: Child; time: LogTime; recent: Bottle[] }) {
+/** Saves at `targets`: one child, or one bottle each for Both. Presets come from the selected child's bottles. */
+function BottleForm({ targets, time, recent }: { targets: Child[]; time: LogTime; recent: Bottle[] }) {
   const db = useSQLiteContext();
   const showUndo = useUndoToast();
   const fmt = useFormat();
@@ -162,7 +167,8 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
   const stored = useLiveQuery('stash_items', listStoredStash) ?? [];
   const [fromStash, setFromStash] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const stashOffered = canUseStash(contents) && stored.length > 0;
+  // One stash item can't be split between two logs, so Both skips the stash.
+  const stashOffered = canUseStash(contents) && stored.length > 0 && targets.length === 1;
   // The oldest item is preselected; a pick that has since run out falls back to it.
   const chosenId = stored.some((s) => s.id === picked) ? picked! : stored[0]?.id;
 
@@ -170,10 +176,10 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
     setSaving(true);
     try {
       const stash = stashOffered && fromStash && chosenId ? { stored, chosenId, takeRest } : null;
-      const undo = await logBottle(db, { child, contents, amountMl: amount, at, stash });
+      const undos = await Promise.all(targets.map((child) => logBottle(db, { child, contents, amountMl: amount, at, stash })));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       router.back();
-      showUndo(`Bottle ${fmt.volume(amount)} logged for ${child.name}`, undo);
+      showUndo(`Bottle ${fmt.volume(amount)} logged for ${childNames(targets)}`, () => Promise.all(undos.map((u) => u())));
     } catch {
       setSaving(false);
       Alert.alert("Couldn't save the bottle", 'Please try again.');

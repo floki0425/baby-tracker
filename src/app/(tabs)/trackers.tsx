@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import { listStoredStash } from '@/db/repositories/stash';
 import { useLiveQuery } from '@/db/use-live-query';
+import { ChildHeader } from '@/features/children/child-header';
 import { stashTotals } from '@/features/logging/stash';
 import { useFormat } from '@/features/settings/preferences';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,6 +20,7 @@ export default function TrackersScreen() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
       <View style={styles.content}>
+        <ChildHeader compact />
         <ThemedText type="titleLarge" accessibilityRole="header">
           Trackers
         </ThemedText>

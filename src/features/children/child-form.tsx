@@ -17,7 +17,9 @@ type Props = {
   initial?: ChildInput;
   /** Shown only when editing; a new child gets the next free colour. */
   showColour?: boolean;
-  onSubmit: (input: ChildInput) => Promise<void>;
+  /** Offers "Twins? Add another baby" (OB-5); the twin shares the birth and due dates. */
+  allowTwin?: boolean;
+  onSubmit: (input: ChildInput, twinName: string | null) => Promise<void>;
   onCancel?: () => void;
   /** Extra actions under the main button, such as the first run's invite-code link. */
   footer?: ReactNode;
@@ -34,25 +36,26 @@ const COLOUR_NAMES: Record<(typeof CHILD_COLOURS)[number], string> = {
 };
 
 /** Name, date of birth and an optional due date, as in the UX plan's Add child screen. */
-export function ChildForm({ title, submitLabel, initial, showColour = false, onSubmit, onCancel, footer }: Props) {
+export function ChildForm({ title, submitLabel, initial, showColour = false, allowTwin = false, onSubmit, onCancel, footer }: Props) {
   const theme = useTheme();
   const today = toDateKey(new Date());
   const [name, setName] = useState(initial?.name ?? '');
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? today);
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? null);
   const [colour, setColour] = useState(initial?.colour);
+  const [twin, setTwin] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const note = childNote(birthDate, today);
 
   async function submit() {
-    const problem = childError({ name, birthDate }, today);
+    const problem = childError({ name, birthDate }, today) ?? (twin !== null ? childError({ name: twin, birthDate }, today) : null);
     setError(problem);
     if (problem) return;
     setSaving(true);
     try {
-      await onSubmit({ name, birthDate, dueDate, colour });
+      await onSubmit({ name, birthDate, dueDate, colour }, twin);
     } catch {
       setError("Couldn't save. Please try again.");
       setSaving(false);
@@ -79,6 +82,19 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, onS
             autoComplete="off"
             returnKeyType="done"
           />
+          {twin !== null ? (
+            <TextField
+              label="Second baby's name"
+              value={twin}
+              onChangeText={setTwin}
+              maxLength={30}
+              autoCapitalize="words"
+              autoComplete="off"
+              returnKeyType="done"
+            />
+          ) : (
+            allowTwin && <Button label="Twins? Add another baby" variant="text" onPress={() => setTwin('')} />
+          )}
 
           <View style={[styles.group, { backgroundColor: theme.card }]}>
             <DateField label="Date of birth" value={birthDate} onChange={setBirthDate} maximumDate={new Date()} />

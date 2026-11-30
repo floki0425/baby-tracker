@@ -4,13 +4,13 @@ import { useCallback } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
 import { QuickLogButton } from '@/components/ui/quick-log-button';
 import { StatusCard } from '@/components/ui/status-card';
 import { Spacing } from '@/constants/theme';
 import { lastEntry } from '@/db/repositories/entries';
 import type { Entry, EntryType } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
+import { ChildHeader } from '@/features/children/child-header';
 import { useChildren, useSelectedChild } from '@/features/children/use-children';
 import { StillGoingCard } from '@/features/logging/still-going-card';
 import { TimerCard } from '@/features/logging/timer-card';
@@ -20,7 +20,7 @@ import { durationLabel, entryDetail } from '@/features/timeline/describe';
 import { useFormat } from '@/features/settings/preferences';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
-import { ageLabel, agoLabel, toDateKey } from '@/lib/time';
+import { agoLabel } from '@/lib/time';
 import type { Format } from '@/lib/units';
 
 const FEEDS: EntryType[] = ['breastfeed', 'bottle'];
@@ -67,14 +67,7 @@ export default function TodayScreen() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View>
-          <ThemedText type="titleLarge" accessibilityRole="header">
-            {child.name}
-          </ThemedText>
-          <ThemedText type="headline" themeColor="textSecondary">
-            {ageLabel(child.birthDate, toDateKey(new Date(now)), child.dueDate)}
-          </ThemedText>
-        </View>
+        <ChildHeader />
 
         {timers.map((t) => (
           <View key={t.id} style={styles.timer}>
