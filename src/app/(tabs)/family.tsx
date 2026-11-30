@@ -8,6 +8,7 @@ import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
 import { MAX_CHILDREN } from '@/db/repositories/children';
 import { useSession } from '@/features/account/auth';
 import { useChildren } from '@/features/children/use-children';
+import { Caregivers } from '@/features/household/caregivers';
 import { useTheme } from '@/hooks/use-theme';
 import { ageLabel, toDateKey } from '@/lib/time';
 
@@ -57,6 +58,9 @@ export default function FamilyScreen() {
           <Button label="Add child" variant="secondary" onPress={() => router.push('/add-child')} />
         )}
 
+        <ThemedText type="headline">Caregivers</ThemedText>
+        <Caregivers />
+
         <ThemedText type="headline">Account</ThemedText>
         <Pressable
           accessibilityRole="button"
@@ -85,9 +89,6 @@ export default function FamilyScreen() {
           </View>
         </Pressable>
 
-        <ThemedText type="subhead" themeColor="textSecondary">
-          Caregivers arrive in backlog item 15.
-        </ThemedText>
       </ScrollView>
     </SafeAreaView>
   );

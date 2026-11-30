@@ -40,7 +40,7 @@ export async function wipeLocal(db: SQLiteDatabase) {
 // --- Status, for the Account screen ----------------------------------------------------------
 
 export interface SyncStatus {
-  state: 'off' | 'syncing' | 'ok' | 'error' | 'conflict';
+  state: 'off' | 'syncing' | 'ok' | 'error' | 'conflict' | 'removed';
   lastSyncedAt: number | null;
 }
 let status: SyncStatus = { state: 'off', lastSyncedAt: null };
@@ -70,13 +70,19 @@ function client() {
  * account whose household is elsewhere restores it here, but only onto a phone with no logs of its
  * own (joining with your own logs is item 15). Returns the household id, or 'conflict'.
  */
-async function link(db: SQLiteDatabase, userId: string): Promise<string | 'conflict'> {
-  const linked = await getState(db, 'household_id');
-  if (linked && (await getState(db, 'user_id')) === userId) return linked;
-
-  const { householdId, memberId } = await ensureHousehold(db);
+async function link(db: SQLiteDatabase, userId: string): Promise<string | 'conflict' | 'removed'> {
   const { data: serverHousehold, error } = await client().rpc('my_household');
   if (error) throw error;
+  const linked = await getState(db, 'household_id');
+  if (linked && (await getState(db, 'user_id')) === userId) {
+    if (serverHousehold === linked) return linked;
+    if (serverHousehold) return 'conflict'; // never wipe logs because of a mix-up; keep them and stop
+    // Removed by the owner (CG-2), or left on another phone: the server no longer lets us in.
+    await wipeLocal(db);
+    return 'removed';
+  }
+
+  const { householdId, memberId } = await ensureHousehold(db);
 
   if (!serverHousehold) {
     const me = await db.getFirstAsync<{ display_name: string }>('SELECT display_name FROM household_members WHERE id = ?', [memberId]);
@@ -176,12 +182,21 @@ let again = false;
 let failures = 0;
 let retry: ReturnType<typeof setTimeout> | undefined;
 
+let held = false;
+/** Pauses sync while the Join screen moves this phone into another household. */
+export function holdSync(on: boolean) {
+  held = on;
+}
+/** Resolves once no sync is running. */
+export const whenIdle = () => running ?? Promise.resolve();
+
 async function runOnce(db: SQLiteDatabase) {
+  if (held) return;
   const { data } = await client().auth.getSession();
   if (!data.session) return setStatus({ state: 'off' });
   setStatus({ state: 'syncing' });
   const household = await link(db, data.session.user.id);
-  if (household === 'conflict') return setStatus({ state: 'conflict' });
+  if (household === 'conflict' || household === 'removed') return setStatus({ state: household });
   await push(db);
   await pull(db, household);
   setStatus({ state: 'ok', lastSyncedAt: Date.now() });

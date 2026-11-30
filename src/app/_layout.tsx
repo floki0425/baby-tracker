@@ -49,6 +49,8 @@ export default function RootLayout() {
               <Stack.Screen name="log/vaccination" options={{ ...SHEET, sheetAllowedDetents: [1] }} />
               <Stack.Screen name="log/milestone" options={{ ...SHEET, sheetAllowedDetents: [1] }} />
               <Stack.Screen name="history/[type]" options={{ headerShown: true, headerBackTitle: 'Trackers' }} />
+              <Stack.Screen name="join/index" options={{ headerShown: true, title: 'Join a family', headerBackTitle: 'Back' }} />
+              <Stack.Screen name="join/[code]" options={{ headerShown: true, title: 'Join a family', headerBackTitle: 'Back' }} />
               <Stack.Screen name="account" options={{ headerShown: true, title: 'Account', headerBackTitle: 'Family' }} />
               <Stack.Screen name="settings" options={{ headerShown: true, title: 'Settings', headerBackTitle: 'Family' }} />
               <Stack.Screen name="summary" options={{ headerShown: true, title: '7-day summary', headerBackTitle: 'Trackers' }} />

@@ -1,11 +1,11 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { addDatabaseChangeListener, useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
 import { useSession } from '@/features/account/auth';
 import { supabase } from '@/lib/supabase';
-import { getState, syncNow, syncSoon } from '@/sync/engine';
+import { getState, syncNow, syncSoon, useSyncStatus } from '@/sync/engine';
 import { SYNCED_TABLES } from '@/sync/rows';
 
 const NUDGE_TABLES = ['household_members', 'children', 'entries', 'stash_items'];
@@ -17,6 +17,12 @@ const NUDGE_TABLES = ['household_members', 'children', 'entries', 'stash_items']
 export function SyncRunner() {
   const db = useSQLiteContext();
   const userId = useSession()?.user.id;
+  const state = useSyncStatus().state;
+
+  // CG-2: the owner removed this caregiver; the household has just been cleared from this phone.
+  useEffect(() => {
+    if (state === 'removed') Alert.alert("You're no longer in this family", 'The owner removed you, so its logs were removed from this phone. Your account still works.');
+  }, [state]);
 
   useEffect(() => {
     if (!userId || !supabase) return;

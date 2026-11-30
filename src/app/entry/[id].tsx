@@ -19,6 +19,7 @@ import { AMOUNT, CONTENTS } from '@/features/logging/bottle';
 import { DIAPER_KINDS, type DiaperKind } from '@/features/logging/diaper';
 import { pastSleepError, SLEEP_LABELS } from '@/features/logging/sleep';
 import { RecordSheet } from '@/features/records/record-sheet';
+import { attribution, useMembers } from '@/features/household/household';
 import { isRecord } from '@/features/records/records';
 import { useFormat } from '@/features/settings/preferences';
 import { entryDetail, entryTitle } from '@/features/timeline/describe';
@@ -42,6 +43,7 @@ function EntryForm({ entry }: { entry: Entry }) {
   const theme = useTheme();
   const now = useNow();
   const fmt = useFormat();
+  const members = useMembers() ?? [];
   const child = useSelectedChild();
   const onDelete = useDeleteEntry();
   const isMoment = entry.endedAt === entry.startedAt;
@@ -135,7 +137,7 @@ function EntryForm({ entry }: { entry: Entry }) {
       )}
 
       <ThemedText type="footnote" themeColor="textSecondary">
-        Last edited {momentLabel(entry.updatedAt, now, fmt.units.hour12)}
+        {[attribution(entry, members), `Last edited ${momentLabel(entry.updatedAt, now, fmt.units.hour12)}`].filter(Boolean).join(' · ')}
       </ThemedText>
 
       <Button label="Save" onPress={save} disabled={saving} />

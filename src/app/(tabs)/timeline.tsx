@@ -10,6 +10,7 @@ import { listEntries } from '@/db/repositories/entries';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useSession } from '@/features/account/auth';
 import { useSelectedChild } from '@/features/children/use-children';
+import { initials, useMembers } from '@/features/household/household';
 import { FILTERS, groupByDay } from '@/features/timeline/group';
 import { TimelineRow } from '@/features/timeline/timeline-row';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
@@ -24,6 +25,8 @@ export default function TimelineScreen() {
   const child = useSelectedChild();
   const now = useNow();
   const onDelete = useDeleteEntry();
+  const members = useMembers() ?? [];
+  const by = (id: string) => (members.length >= 2 ? initials(members.find((m) => m.id === id)?.displayName ?? '?') : undefined);
   const db = useSQLiteContext();
   const signedIn = !!useSession();
   const [refreshing, setRefreshing] = useState(false);
@@ -99,7 +102,7 @@ export default function TimelineScreen() {
             </ThemedText>
           ) : null
         }
-        renderItem={({ item }) => <TimelineRow entry={item} onDelete={onDelete} />}
+        renderItem={({ item }) => <TimelineRow entry={item} onDelete={onDelete} by={by(item.createdBy)} />}
         onEndReachedThreshold={0.5}
         onEndReached={() => {
           if (entries && entries.length >= limit) setLimit((l) => l + PAGE);

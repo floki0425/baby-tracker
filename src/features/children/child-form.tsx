@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,10 +19,12 @@ type Props = {
   showColour?: boolean;
   onSubmit: (input: ChildInput) => Promise<void>;
   onCancel?: () => void;
+  /** Extra actions under the main button, such as the first run's invite-code link. */
+  footer?: ReactNode;
 };
 
 /** Name, date of birth and an optional due date, as in the UX plan's Add child screen. */
-export function ChildForm({ title, submitLabel, initial, showColour = false, onSubmit, onCancel }: Props) {
+export function ChildForm({ title, submitLabel, initial, showColour = false, onSubmit, onCancel, footer }: Props) {
   const theme = useTheme();
   const today = toDateKey(new Date());
   const [name, setName] = useState(initial?.name ?? '');
@@ -112,6 +114,7 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, onS
         </ScrollView>
         <View style={styles.footer}>
           <Button label={submitLabel} onPress={submit} disabled={saving} />
+          {footer}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

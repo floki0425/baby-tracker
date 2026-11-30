@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
+import { Button } from '@/components/ui/button';
 import { addChild } from '@/db/repositories/children';
 import { ChildForm } from '@/features/children/child-form';
 
@@ -14,6 +15,7 @@ export default function AddChildScreen() {
       title="Add your baby"
       submitLabel="Continue"
       onCancel={canCancel ? router.back : undefined}
+      footer={!canCancel && <Button label="I have an invite code" variant="text" onPress={() => router.push('/join')} />}
       onSubmit={async (input) => {
         await addChild(db, input);
         if (canCancel) router.back();

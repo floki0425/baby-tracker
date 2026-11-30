@@ -5,6 +5,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Spacing } from '@/constants/theme';
 import { useSelectedChild } from '@/features/children/use-children';
+import { attribution, useMembers } from '@/features/household/household';
 import { RecordForm } from '@/features/records/record-form';
 import { useFormat } from '@/features/settings/preferences';
 import { RECORD_TITLES, type RecordEntry, type RecordType } from '@/features/records/records';
@@ -18,6 +19,7 @@ export function RecordSheet({ type, existing = null }: { type: RecordType; exist
   const theme = useTheme();
   const now = useNow();
   const { units } = useFormat();
+  const members = useMembers() ?? [];
   const child = useSelectedChild();
   const onDelete = useDeleteEntry();
   if (!child) return null;
@@ -31,7 +33,7 @@ export function RecordSheet({ type, existing = null }: { type: RecordType; exist
       {existing && (
         <>
           <ThemedText type="footnote" themeColor="textSecondary">
-            Last edited {momentLabel(existing.updatedAt, now, units.hour12)}
+            {[attribution(existing, members), `Last edited ${momentLabel(existing.updatedAt, now, units.hour12)}`].filter(Boolean).join(' · ')}
           </ThemedText>
           <Button
             label="Delete"

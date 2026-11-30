@@ -18,7 +18,18 @@ const date = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric
  * Time ("02:14", or "02:14–02:41" when timed), tracker badge, title, key detail; swipe left to delete.
  * `showDate` shows the date instead, for tracker histories that aren't grouped by day.
  */
-export function TimelineRow({ entry, onDelete, showDate = false }: { entry: Entry; onDelete: (entry: Entry) => void; showDate?: boolean }) {
+export function TimelineRow({
+  entry,
+  onDelete,
+  showDate = false,
+  by,
+}: {
+  entry: Entry;
+  onDelete: (entry: Entry) => void;
+  showDate?: boolean;
+  /** Who logged it, as initials; given only when the household has 2 caregivers (decision T3). */
+  by?: string;
+}) {
   const theme = useTheme();
   const fmt = useFormat();
   const unsynced = !!useSession() && entry.dirty;
@@ -53,7 +64,7 @@ export function TimelineRow({ entry, onDelete, showDate = false }: { entry: Entr
       )}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${detail}, ${time}${entry.note ? ', has a note' : ''}${photo ? ', has a photo' : ''}${unsynced ? ', not backed up yet' : ''}. Open`}
+        accessibilityLabel={`${title}, ${detail}, ${time}${entry.note ? ', has a note' : ''}${photo ? ', has a photo' : ''}${unsynced ? ', not backed up yet' : ''}${by ? `, logged by ${by}` : ''}. Open`}
         accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete(entry)}
         onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
@@ -68,6 +79,11 @@ export function TimelineRow({ entry, onDelete, showDate = false }: { entry: Entr
             {detail}
           </ThemedText>
         </View>
+        {by && (
+          <ThemedText type="caption" themeColor="textSecondary">
+            {by}
+          </ThemedText>
+        )}
         {unsynced && <View style={[styles.dot, { backgroundColor: theme.textSecondary }]} />}
         {photo && <Image source={{ uri: photoUri(photo) }} style={styles.thumb} contentFit="cover" />}
         {entry.note && !photo && (
