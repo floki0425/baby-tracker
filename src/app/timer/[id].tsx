@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useCallback } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -57,7 +57,7 @@ function RunningTimer({ timer }: { timer: Timer }) {
   }
 
   return (
-    <View style={styles.running}>
+    <ScrollView contentContainerStyle={styles.running}>
       <View style={styles.top}>
         <ThemedText type="headline" themeColor="textSecondary">
           {child?.name} · {kind}
@@ -87,7 +87,7 @@ function RunningTimer({ timer }: { timer: Timer }) {
         {timer.type === 'breastfeed' && <FeedButtons feed={timer} />}
         <Button label="Stop and save" onPress={() => stop(timer, { after: router.back })} />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -97,7 +97,7 @@ function FeedSides({ feed, now }: { feed: Breastfeed; now: number }) {
   return (
     <>
       <View style={styles.sideRow} accessible accessibilityLabel={`Current side: ${side}`}>
-        <ThemedText style={[Type.timer, styles.sideLetter]} themeColor="feed">
+        <ThemedText style={[Type.timer, styles.sideLetter]} themeColor="feed" maxFontSizeMultiplier={1.4}>
           {side.charAt(0)}
         </ThemedText>
         <ThemedText type="title2">{side}</ThemedText>
@@ -131,7 +131,7 @@ function FeedButtons({ feed }: { feed: Breastfeed }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  running: { flex: 1, padding: Spacing[20], justifyContent: 'space-between' },
+  running: { flexGrow: 1, padding: Spacing[20], justifyContent: 'space-between' },
   top: { alignItems: 'center', gap: Spacing[12], paddingTop: Spacing[32] },
   clock: { fontSize: 80, lineHeight: 88, fontVariant: ['tabular-nums'] },
   sideRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing[8] },

@@ -23,6 +23,16 @@ type Props = {
   footer?: ReactNode;
 };
 
+// Spoken names for the palette keys, so VoiceOver says "Purple" rather than "sleep".
+const COLOUR_NAMES: Record<(typeof CHILD_COLOURS)[number], string> = {
+  sleep: 'Purple',
+  diaper: 'Teal',
+  pump: 'Pink',
+  growth: 'Green',
+  health: 'Blue',
+  milestone: 'Amber',
+};
+
 /** Name, date of birth and an optional due date, as in the UX plan's Add child screen. */
 export function ChildForm({ title, submitLabel, initial, showColour = false, onSubmit, onCancel, footer }: Props) {
   const theme = useTheme();
@@ -88,7 +98,7 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, onS
                 <Pressable
                   key={key}
                   accessibilityRole="radio"
-                  accessibilityLabel={key}
+                  accessibilityLabel={COLOUR_NAMES[key]}
                   accessibilityState={{ checked: colour === key }}
                   onPress={() => setColour(key)}
                   style={[
@@ -124,8 +134,8 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, onS
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: Spacing[16], gap: Spacing[20] },
-  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing[8] },
-  title: { flex: 1 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing[8] },
+  title: { flex: 1, minWidth: '60%' },
   group: { borderRadius: Radius.lg, paddingHorizontal: Spacing[16], paddingVertical: Spacing[4] },
   colours: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },
   swatch: { width: Size.touchMin, height: Size.touchMin, borderRadius: Radius.full },

@@ -128,5 +128,5 @@ const styles = StyleSheet.create({
   content: { padding: Spacing[20], gap: Spacing[16] },
   big: { minHeight: Size.quickLog, borderRadius: Radius.lg, borderWidth: 2, alignItems: 'center', justifyContent: 'center', gap: Spacing[4] },
   past: { gap: Spacing[12] },
-  chips: { flexDirection: 'row', gap: Spacing[8] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
 });

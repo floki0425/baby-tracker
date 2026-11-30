@@ -25,6 +25,7 @@ import { AMOUNT, bottlePresets, canUseStash, CONTENTS, lastContents, logBottle, 
 import { planStashUse } from '@/features/logging/stash';
 import { useFormat } from '@/features/settings/preferences';
 import { useNow } from '@/hooks/use-now';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 import { agoLabel, needsOldTimeConfirm } from '@/lib/time';
 import { ozToMl } from '@/lib/units';
@@ -76,6 +77,7 @@ export default function FeedSheet() {
 
 function BreastPart({ child }: { child: Child }) {
   const theme = useTheme();
+  const large = useLargeText();
   const db = useSQLiteContext();
   const now = useNow();
   const [pastOpen, setPastOpen] = useState(false);
@@ -115,14 +117,14 @@ function BreastPart({ child }: { child: Child }) {
         </ThemedText>
       )}
 
-      <View style={styles.sides}>
+      <View style={[styles.sides, large && styles.stacked]}>
         {SIDES.map(({ side, label }) => (
           <Pressable
             key={side}
             accessibilityRole="button"
             accessibilityLabel={`Start feeding on the ${label.toLowerCase()} for ${child.name}`}
             onPress={() => onSide(side)}
-            style={({ pressed }) => [styles.side, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.feed }]}>
+            style={({ pressed }) => [styles.side, large && styles.fit, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.feed }]}>
             <ThemedText type="title1">{label.charAt(0)}</ThemedText>
             <ThemedText type="headline">{label}</ThemedText>
           </Pressable>
@@ -213,7 +215,9 @@ function BottleForm({ child, time, recent }: { child: Child; time: LogTime; rece
       {stashOffered && (
         <>
           <View style={[styles.switchRow, { borderColor: theme.border }]}>
-            <ThemedText type="body">Use from stash</ThemedText>
+            <ThemedText type="body" style={styles.label}>
+              Use from stash
+            </ThemedText>
             <Switch accessibilityLabel="Use from stash" value={fromStash} onValueChange={setFromStash} trackColor={{ true: theme.primary }} />
           </View>
           {fromStash && (
@@ -288,12 +292,14 @@ function PastFeedForm({ child }: { child: Child }) {
 
 const styles = StyleSheet.create({
   content: { padding: Spacing[20], gap: Spacing[16] },
-  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing[8] },
-  title: { flex: 1 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing[8] },
+  title: { flex: 1, minWidth: '60%' },
   bottle: { gap: Spacing[16] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
   switchRow: { minHeight: Size.input, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth },
   sides: { flexDirection: 'row', gap: Spacing[12] },
+  stacked: { flexDirection: 'column' },
+  fit: { flex: 0 },
   side: {
     flex: 1,
     minHeight: Size.quickLog,
@@ -303,6 +309,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing[4],
   },
+  label: { flexShrink: 1 },
   past: { gap: Spacing[12] },
   minutes: { flexDirection: 'row', gap: Spacing[12] },
   minute: { flex: 1 },

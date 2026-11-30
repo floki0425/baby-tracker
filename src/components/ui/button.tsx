@@ -37,6 +37,7 @@ export function Button({ label, onPress, variant = 'primary', disabled = false }
 
 const styles = StyleSheet.create({
   base: {
+    maxWidth: '100%',
     minHeight: Size.button,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing[16],

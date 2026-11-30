@@ -12,6 +12,7 @@ import { useUndoToast } from '@/components/undo-toast';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import { useSelectedChild } from '@/features/children/use-children';
 import { DIAPER_KINDS, logDiaper, type DiaperKind } from '@/features/logging/diaper';
+import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 import { needsOldTimeConfirm } from '@/lib/time';
 
@@ -19,6 +20,7 @@ import { needsOldTimeConfirm } from '@/lib/time';
 export default function DiaperSheet() {
   const db = useSQLiteContext();
   const theme = useTheme();
+  const large = useLargeText();
   const child = useSelectedChild();
   const showUndo = useUndoToast();
   const [time, setTime] = useState<LogTime>(null);
@@ -70,7 +72,7 @@ export default function DiaperSheet() {
             accessibilityLabel={`Log ${label.toLowerCase()} diaper for ${child.name}`}
             disabled={saving}
             onPress={() => onKind(kind, label)}
-            style={({ pressed }) => [styles.kind, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.diaper }]}>
+            style={({ pressed }) => [styles.kind, large && { flexBasis: '100%' }, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.diaper }]}>
             <ThemedText type="title3">{label}</ThemedText>
           </Pressable>
         ))}
@@ -87,8 +89,8 @@ export default function DiaperSheet() {
 
 const styles = StyleSheet.create({
   content: { padding: Spacing[20], gap: Spacing[16] },
-  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing[8] },
-  title: { flex: 1 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing[8] },
+  title: { flex: 1, minWidth: '60%' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },
   kind: {
     flexBasis: '47%',

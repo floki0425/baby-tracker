@@ -179,7 +179,9 @@ function AmountsForm({ child, last, running, at }: { child: Child; last: Pump | 
       )}
 
       <View style={[styles.switchRow, { borderColor: theme.border }]}>
-        <ThemedText type="body">Add to stash</ThemedText>
+        <ThemedText type="body" style={styles.label}>
+          Add to stash
+        </ThemedText>
         <Switch accessibilityLabel="Add to stash" value={toStash} onValueChange={setToStash} trackColor={{ true: theme.primary }} />
       </View>
       {toStash && (
@@ -195,11 +197,12 @@ function AmountsForm({ child, last, running, at }: { child: Child; last: Pump | 
 
 const styles = StyleSheet.create({
   content: { padding: Spacing[20], gap: Spacing[16] },
-  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing[8] },
-  title: { flex: 1 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing[8] },
+  title: { flex: 1, minWidth: '60%' },
   big: { minHeight: Size.quickLog, borderRadius: Radius.lg, borderWidth: 2, alignItems: 'center', justifyContent: 'center', gap: Spacing[4] },
   form: { gap: Spacing[16] },
   amount: { gap: Spacing[4] },
   switchRow: { minHeight: Size.input, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth },
-  chips: { flexDirection: 'row', gap: Spacing[8] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
+  label: { flexShrink: 1 },
 });

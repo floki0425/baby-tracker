@@ -55,6 +55,6 @@ export function DateField({ label, value, onChange, maximumDate }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: Size.input, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  row: { minHeight: Size.input, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Spacing[8] },
   android: { minHeight: Size.touchMin, justifyContent: 'center', paddingHorizontal: Spacing[12], borderRadius: Radius.sm },
 });

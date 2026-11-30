@@ -104,6 +104,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[16] },
   timer: { gap: Spacing[8] },
-  row: { flexDirection: 'row', gap: Spacing[12] },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },
 });

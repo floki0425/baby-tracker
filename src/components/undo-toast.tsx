@@ -20,12 +20,20 @@ export function UndoToastProvider({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const screenReader = useRef(false);
+
+  // 5 seconds is too short to swipe to Undo with VoiceOver (WCAG 2.2.1), so it stays longer then.
+  useEffect(() => {
+    AccessibilityInfo.isScreenReaderEnabled().then((on) => (screenReader.current = on));
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', (on) => (screenReader.current = on));
+    return () => sub.remove();
+  }, []);
 
   const show = useCallback((message: string, onUndo: () => void) => {
     clearTimeout(timer.current);
     setToast({ message, onUndo });
     AccessibilityInfo.announceForAccessibility(message);
-    timer.current = setTimeout(() => setToast(null), 5_000);
+    timer.current = setTimeout(() => setToast(null), screenReader.current ? 20_000 : 5_000);
   }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);

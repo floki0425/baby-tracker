@@ -18,7 +18,9 @@ export function Stepper({ label, value, unit, step, min, max, onChange }: Props)
       disabled={delta < 0 ? value <= min : value >= max}
       onPress={() => set(value + delta)}
       style={({ pressed }) => [styles.button, { backgroundColor: pressed ? theme.border : theme.selected }]}>
-      <ThemedText type="title2">{text}</ThemedText>
+      <ThemedText type="title2" maxFontSizeMultiplier={1.5}>
+        {text}
+      </ThemedText>
     </Pressable>
   );
 

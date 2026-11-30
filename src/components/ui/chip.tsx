@@ -22,5 +22,5 @@ export function Chip({ label, selected, onPress, a11y }: { label: string; select
 }
 
 const styles = StyleSheet.create({
-  chip: { minHeight: Size.touchMin, justifyContent: 'center', paddingHorizontal: Spacing[12], borderRadius: Radius.full },
+  chip: { maxWidth: '100%', minHeight: Size.touchMin, justifyContent: 'center', paddingHorizontal: Spacing[12], borderRadius: Radius.full },
 });
