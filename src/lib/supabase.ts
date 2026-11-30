@@ -11,8 +11,9 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
  * The Supabase client, or null in a build without a project configured: the app still works fully
  * on the phone, it just can't sign in. The session lives in the app's private storage (decision A5).
  */
+// No storage during web static rendering (Node), so no client there either.
 export const supabase =
-  url && key
+  url && key && typeof localStorage !== 'undefined'
     ? createClient(url, key, {
         auth: { storage: localStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
       })

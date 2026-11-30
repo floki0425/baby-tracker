@@ -20,7 +20,7 @@ export interface EntryRow {
   deleted_at: number | null;
 }
 
-export function rowToEntry(row: EntryRow): Entry {
+export function rowToEntry(row: EntryRow & { dirty?: number }): Entry {
   return {
     id: row.id,
     householdId: row.household_id,
@@ -35,6 +35,7 @@ export function rowToEntry(row: EntryRow): Entry {
     updatedAt: row.updated_at,
     updatedBy: row.updated_by,
     deletedAt: row.deleted_at,
+    dirty: row.dirty === undefined ? undefined : row.dirty === 1,
   } as Entry; // the type column decides the details shape; only this module writes it
 }
 

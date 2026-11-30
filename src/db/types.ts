@@ -27,6 +27,7 @@ export interface EntryBase extends SyncFields {
   timeZone: string; // IANA zone, e.g. 'Europe/London'
   note: string | null;
   createdBy: Id;
+  dirty?: boolean; // read-only: set when read from SQLite, true until the row reaches the server
 }
 
 export type Side = 'left' | 'right';

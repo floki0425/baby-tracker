@@ -77,7 +77,11 @@ export async function getChild(db: SQLiteDatabase, id: Id): Promise<Child | null
  */
 export async function ensureHousehold(db: SQLiteDatabase): Promise<{ householdId: Id; memberId: Id }> {
   const found = await db.getFirstAsync<{ householdId: Id; memberId: Id }>(
-    "SELECT household_id AS householdId, id AS memberId FROM household_members WHERE role = 'owner' AND deleted_at IS NULL LIMIT 1",
+    // This phone's caregiver: the one linked to the signed-in account (a restored household has
+    // several members), otherwise the owner made at onboarding.
+    `SELECT household_id AS householdId, id AS memberId FROM household_members WHERE deleted_at IS NULL
+     ORDER BY user_id IS NOT NULL AND user_id = (SELECT value FROM sync_state WHERE key = 'user_id') DESC, role = 'owner' DESC
+     LIMIT 1`,
   );
   if (found) return found;
 

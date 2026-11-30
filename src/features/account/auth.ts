@@ -2,11 +2,12 @@ import type { Session } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { ensureHousehold } from '@/db/repositories/children';
 import { cleanCode } from '@/features/account/email';
 import { supabase } from '@/lib/supabase';
+import { countUnsynced, setState, stopSync, syncNow, wipeLocal } from '@/sync/engine';
 
 export type SignInResult = 'ok' | 'cancelled';
 
@@ -25,6 +26,7 @@ async function linkMember(db: SQLiteDatabase, userId: string, displayName: strin
     'UPDATE household_members SET user_id = ?, display_name = COALESCE(?, display_name), updated_at = ?, updated_by = ?, dirty = 1 WHERE id = ?',
     [userId, displayName, Date.now(), memberId, memberId],
   );
+  await setState(db, 'user_id', userId);
 }
 
 /**
@@ -65,22 +67,42 @@ export async function verifyEmailCode(db: SQLiteDatabase, email: string, code: s
   if (data.user) await linkMember(db, data.user.id, null);
 }
 
-// shortcut: signing out keeps this phone's data; decision F5 (final sync, warn, then clear) needs sync, item 14.
-export async function signOut() {
+/**
+ * Signing out (decision F5), step 1: a final sync. Returns how many changes are still not backed
+ * up (offline), so the screen can warn before anything is removed.
+ */
+export async function prepareSignOut(db: SQLiteDatabase): Promise<number> {
+  await syncNow(db);
+  return countUnsynced(db);
+}
+
+/** Step 2: sign out, then remove the household from this phone; it is on the server, and the phone may be shared. */
+export async function signOut(db: SQLiteDatabase) {
   const { error } = await client().auth.signOut();
   if (error) throw error;
+  stopSync();
+  // shortcut: milestone photo files stay in app storage after sign-out; remove them when photos sync.
+  await wipeLocal(db);
 }
 
 export const accountsAvailable = supabase !== null;
 
+// One app-wide session listener, so every timeline row can ask "signed in?" cheaply.
+let session: Session | null | undefined = supabase ? undefined : null;
+const listeners = new Set<() => void>();
+const setSession = (next: Session | null) => {
+  session = next;
+  listeners.forEach((l) => l());
+};
+supabase?.auth.getSession().then(({ data }) => setSession(data.session));
+supabase?.auth.onAuthStateChange((_event, next) => setSession(next));
+
 /** The current session, kept live; undefined while loading, null when signed out. */
-export function useSession(): Session | null | undefined {
-  const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null);
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => data.subscription.unsubscribe();
-  }, []);
-  return session;
-}
+export const useSession = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => session,
+  );

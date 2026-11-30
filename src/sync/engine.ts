@@ -1,0 +1,236 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { useSyncExternalStore } from 'react';
+
+import { ensureHousehold } from '@/db/repositories/children';
+import { supabase } from '@/lib/supabase';
+import { fromServer, nextCursor, pullDecision, pullFrom, retryDelayMs, SYNCED_TABLES, toServer, type Row, type SyncedTable } from '@/sync/rows';
+
+const PUSH_BATCH = 100;
+const PULL_PAGE = 500;
+
+// --- Phone-only state (the sync_state table) -------------------------------------------------
+
+export async function getState(db: SQLiteDatabase, key: string): Promise<string | null> {
+  return (await db.getFirstAsync<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [key]))?.value ?? null;
+}
+
+export async function setState(db: SQLiteDatabase, key: string, value: string) {
+  await db.runAsync('INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
+}
+
+/** Logs, children and stash changes not yet on the server. */
+export async function countUnsynced(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ n: number }>(
+    'SELECT (SELECT COUNT(*) FROM entries WHERE dirty = 1) + (SELECT COUNT(*) FROM children WHERE dirty = 1) + (SELECT COUNT(*) FROM stash_items WHERE dirty = 1) AS n',
+  );
+  return row?.n ?? 0;
+}
+
+const hasDirty = async (db: SQLiteDatabase) =>
+  (await db.getFirstAsync(SYNCED_TABLES.map((t) => `SELECT 1 FROM ${t} WHERE dirty = 1`).join(' UNION ALL ') + ' LIMIT 1')) !== null;
+
+/** Removes the household from this phone (sign-out, or before restoring an account's household). */
+export async function wipeLocal(db: SQLiteDatabase) {
+  await db.withTransactionAsync(async () => {
+    for (const table of [...SYNCED_TABLES].reverse()) await db.runAsync(`DELETE FROM ${table}`);
+    await db.runAsync('DELETE FROM sync_state');
+  });
+}
+
+// --- Status, for the Account screen ----------------------------------------------------------
+
+export interface SyncStatus {
+  state: 'off' | 'syncing' | 'ok' | 'error' | 'conflict';
+  lastSyncedAt: number | null;
+}
+let status: SyncStatus = { state: 'off', lastSyncedAt: null };
+const listeners = new Set<() => void>();
+function setStatus(next: Partial<SyncStatus>) {
+  status = { ...status, ...next };
+  listeners.forEach((l) => l());
+}
+export const useSyncStatus = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => status,
+  );
+
+// --- Sync ------------------------------------------------------------------------------------
+
+function client() {
+  if (!supabase) throw new Error('Accounts are not set up in this build.');
+  return supabase;
+}
+
+/**
+ * Links this phone to the account's household. A new account uploads the phone's household; an
+ * account whose household is elsewhere restores it here, but only onto a phone with no logs of its
+ * own (joining with your own logs is item 15). Returns the household id, or 'conflict'.
+ */
+async function link(db: SQLiteDatabase, userId: string): Promise<string | 'conflict'> {
+  const linked = await getState(db, 'household_id');
+  if (linked && (await getState(db, 'user_id')) === userId) return linked;
+
+  const { householdId, memberId } = await ensureHousehold(db);
+  const { data: serverHousehold, error } = await client().rpc('my_household');
+  if (error) throw error;
+
+  if (!serverHousehold) {
+    const me = await db.getFirstAsync<{ display_name: string }>('SELECT display_name FROM household_members WHERE id = ?', [memberId]);
+    const created = await client().rpc('create_household', { p_household: householdId, p_member: memberId, p_display_name: me?.display_name ?? 'Me' });
+    if (created.error) throw created.error;
+    for (const table of SYNCED_TABLES) await db.runAsync(`UPDATE ${table} SET dirty = 1`); // first upload: everything
+  } else if (serverHousehold !== householdId) {
+    const own = await db.getFirstAsync<{ n: number }>('SELECT (SELECT COUNT(*) FROM children) + (SELECT COUNT(*) FROM entries) AS n');
+    if ((own?.n ?? 0) > 0) return 'conflict';
+    await wipeLocal(db);
+  }
+  const household = (serverHousehold as string | null) ?? householdId;
+  await setState(db, 'user_id', userId);
+  await setState(db, 'household_id', household);
+  return household;
+}
+
+/** Push: dirty rows, parents first, in batches; dirty clears only on rows unchanged since read. */
+async function push(db: SQLiteDatabase) {
+  for (const table of SYNCED_TABLES) {
+    for (;;) {
+      const rows = await db.getAllAsync<Row>(`SELECT * FROM ${table} WHERE dirty = 1 LIMIT ${PUSH_BATCH}`);
+      if (rows.length === 0) break;
+      const up = rows.map((r) => toServer(table, r));
+      if (table === 'households' || table === 'household_members') {
+        // These exist from create_household(); an upsert would also need an insert right, which RLS withholds.
+        for (const r of up) {
+          const { error } = await client().from(table).update(r).eq('id', r.id as string);
+          if (error) throw error;
+        }
+      } else {
+        const { error } = await client().from(table).upsert(up, { onConflict: 'id' });
+        if (error) throw error;
+      }
+      await db.withTransactionAsync(async () => {
+        for (const r of rows) await db.runAsync(`UPDATE ${table} SET dirty = 0 WHERE id = ? AND updated_at = ? AND dirty = 1`, [r.id as string, r.updated_at as number]);
+      });
+      if (rows.length < PUSH_BATCH) break;
+    }
+  }
+}
+
+const columnCache = new Map<SyncedTable, string[]>();
+async function localColumns(db: SQLiteDatabase, table: SyncedTable) {
+  if (!columnCache.has(table)) {
+    const info = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+    columnCache.set(table, info.map((c) => c.name).filter((c) => c !== 'dirty'));
+  }
+  return columnCache.get(table)!;
+}
+
+async function apply(db: SQLiteDatabase, table: SyncedTable, rows: Row[]) {
+  const columns = await localColumns(db, table);
+  const sql = `INSERT INTO ${table} (${columns.join(', ')}, dirty) VALUES (${columns.map(() => '?').join(', ')}, 0)
+    ON CONFLICT(id) DO UPDATE SET ${columns.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ')}, dirty = 0`;
+  await db.withTransactionAsync(async () => {
+    for (const raw of rows) {
+      const row = fromServer(table, raw);
+      if (!row) {
+        console.warn(`sync: skipped an invalid ${table} row`, raw.id);
+        continue;
+      }
+      const local = await db.getFirstAsync<Row>(`SELECT * FROM ${table} WHERE id = ?`, [row.id as string]);
+      if (pullDecision(local, row) === 'skip') continue;
+      await db.runAsync(sql, columns.map((c) => (row[c] ?? null) as string | number | null));
+    }
+  });
+}
+
+/** Pull: this household's rows stamped after the cursor (less 5 s), oldest first, 500 at a time. */
+async function pull(db: SQLiteDatabase, householdId: string) {
+  const cursor = await getState(db, 'cursor');
+  const from = pullFrom(cursor);
+  let newest = cursor;
+  for (const table of SYNCED_TABLES) {
+    for (let offset = 0; ; offset += PULL_PAGE) {
+      let query = client()
+        .from(table)
+        .select('*')
+        .eq(table === 'households' ? 'id' : 'household_id', householdId)
+        .order('server_updated_at')
+        .order('id')
+        .range(offset, offset + PULL_PAGE - 1);
+      if (from) query = query.gt('server_updated_at', from);
+      const { data, error } = await query;
+      if (error) throw error;
+      await apply(db, table, data);
+      newest = nextCursor(newest, data);
+      if (data.length < PULL_PAGE) break;
+    }
+  }
+  if (newest && newest !== cursor) await setState(db, 'cursor', newest);
+}
+
+let running: Promise<void> | null = null;
+let again = false;
+let failures = 0;
+let retry: ReturnType<typeof setTimeout> | undefined;
+
+async function runOnce(db: SQLiteDatabase) {
+  const { data } = await client().auth.getSession();
+  if (!data.session) return setStatus({ state: 'off' });
+  setStatus({ state: 'syncing' });
+  const household = await link(db, data.session.user.id);
+  if (household === 'conflict') return setStatus({ state: 'conflict' });
+  await push(db);
+  await pull(db, household);
+  setStatus({ state: 'ok', lastSyncedAt: Date.now() });
+}
+
+/**
+ * Pushes then pulls. Only one sync runs at a time; a call during a sync queues one more run.
+ * Failures retry on a growing wait; nothing is lost, because dirty flags and the cursor are saved.
+ */
+export function syncNow(db: SQLiteDatabase): Promise<void> {
+  if (!supabase) return Promise.resolve();
+  if (running) {
+    again = true;
+    return running;
+  }
+  clearTimeout(retry);
+  running = (async () => {
+    try {
+      do {
+        again = false;
+        await runOnce(db);
+      } while (again);
+      failures = 0;
+    } catch (e) {
+      failures++;
+      console.warn('sync failed', e);
+      setStatus({ state: 'error' });
+      retry = setTimeout(() => syncNow(db), retryDelayMs(failures));
+    } finally {
+      running = null;
+    }
+  })();
+  return running;
+}
+
+/** Runs a sync 2 seconds after the last local save, so a burst of logs is one sync. */
+export function syncSoon(db: SQLiteDatabase): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (await hasDirty(db)) syncNow(db);
+    }, 2_000);
+  };
+}
+
+/** Stops scheduled retries (on sign-out). */
+export function stopSync() {
+  clearTimeout(retry);
+  failures = 0;
+  setStatus({ state: 'off', lastSyncedAt: null });
+}

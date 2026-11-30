@@ -1,6 +1,6 @@
-import type { SQLiteDatabase } from 'expo-sqlite';
+import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -8,12 +8,14 @@ import { Chip } from '@/components/ui/chip';
 import { Spacing } from '@/constants/theme';
 import { listEntries } from '@/db/repositories/entries';
 import { useLiveQuery } from '@/db/use-live-query';
+import { useSession } from '@/features/account/auth';
 import { useSelectedChild } from '@/features/children/use-children';
 import { FILTERS, groupByDay } from '@/features/timeline/group';
 import { TimelineRow } from '@/features/timeline/timeline-row';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
+import { syncNow } from '@/sync/engine';
 
 const PAGE = 200;
 
@@ -22,6 +24,9 @@ export default function TimelineScreen() {
   const child = useSelectedChild();
   const now = useNow();
   const onDelete = useDeleteEntry();
+  const db = useSQLiteContext();
+  const signedIn = !!useSession();
+  const [refreshing, setRefreshing] = useState(false);
   // Kept in this screen's state, so the filter is remembered until the app restarts.
   const [filter, setFilter] = useState(0);
   const [limit, setLimit] = useState(PAGE);
@@ -44,6 +49,18 @@ export default function TimelineScreen() {
         sections={sections}
         keyExtractor={(entry) => entry.id}
         stickySectionHeadersEnabled
+        refreshControl={
+          signedIn ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={async () => {
+                setRefreshing(true);
+                await syncNow(db);
+                setRefreshing(false);
+              }}
+            />
+          ) : undefined
+        }
         ListHeaderComponent={
           <View style={styles.header}>
             <ThemedText type="titleLarge" accessibilityRole="header">

@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import type { Entry } from '@/db/types';
 import { photoUri } from '@/features/records/photo';
+import { useSession } from '@/features/account/auth';
 import { useFormat } from '@/features/settings/preferences';
 import { entryDetail, entryTitle, TRACKER } from '@/features/timeline/describe';
 import { useTheme } from '@/hooks/use-theme';
@@ -20,6 +21,7 @@ const date = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric
 export function TimelineRow({ entry, onDelete, showDate = false }: { entry: Entry; onDelete: (entry: Entry) => void; showDate?: boolean }) {
   const theme = useTheme();
   const fmt = useFormat();
+  const unsynced = !!useSession() && entry.dirty;
   const clock = fmt.time;
   const timed = entry.endedAt !== entry.startedAt;
   const time = showDate
@@ -51,7 +53,7 @@ export function TimelineRow({ entry, onDelete, showDate = false }: { entry: Entr
       )}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${detail}, ${time}${entry.note ? ', has a note' : ''}${photo ? ', has a photo' : ''}. Open`}
+        accessibilityLabel={`${title}, ${detail}, ${time}${entry.note ? ', has a note' : ''}${photo ? ', has a photo' : ''}${unsynced ? ', not backed up yet' : ''}. Open`}
         accessibilityActions={[{ name: 'delete', label: 'Delete' }]}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete(entry)}
         onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
@@ -66,6 +68,7 @@ export function TimelineRow({ entry, onDelete, showDate = false }: { entry: Entr
             {detail}
           </ThemedText>
         </View>
+        {unsynced && <View style={[styles.dot, { backgroundColor: theme.textSecondary }]} />}
         {photo && <Image source={{ uri: photoUri(photo) }} style={styles.thumb} contentFit="cover" />}
         {entry.note && !photo && (
           <ThemedText type="caption" themeColor="textSecondary">
@@ -89,6 +92,7 @@ const styles = StyleSheet.create({
   time: { width: 96 },
   badge: { width: 28, height: 28, borderRadius: Radius.sm },
   text: { flex: 1 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   thumb: { width: 44, height: 44, borderRadius: Radius.sm },
   delete: { width: 96, alignItems: 'center', justifyContent: 'center' },
 });

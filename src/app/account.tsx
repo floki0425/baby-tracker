@@ -8,11 +8,14 @@ import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Size, Spacing } from '@/constants/theme';
-import { accountsAvailable, sendEmailCode, signInWithApple, signOut, useSession, verifyEmailCode } from '@/features/account/auth';
+import { useLiveQuery } from '@/db/use-live-query';
+import { accountsAvailable, prepareSignOut, sendEmailCode, signInWithApple, signOut, useSession, verifyEmailCode } from '@/features/account/auth';
 import { isCode, isEmail, resendWait } from '@/features/account/email';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
+import { agoLabel } from '@/lib/time';
+import { countUnsynced, syncNow, useSyncStatus } from '@/sync/engine';
 
 const BENEFITS = ['Back up your logs', 'Share with your partner', 'Move to a new phone without losing anything'];
 
@@ -37,39 +40,66 @@ export default function AccountScreen() {
 }
 
 function SignedIn({ label }: { label: string }) {
+  const db = useSQLiteContext();
+  const now = useNow();
+  const status = useSyncStatus();
+  const waiting = useLiveQuery('entries', countUnsynced);
   const [busy, setBusy] = useState(false);
+
+  const line =
+    status.state === 'conflict'
+      ? 'This account already has a family on another phone, and this phone has its own logs. Joining them comes in a coming update; nothing here has been changed.'
+      : status.state === 'syncing'
+        ? 'Backing up…'
+        : status.state === 'error'
+          ? "Couldn't back up just now. BabyTrack will try again."
+          : status.lastSyncedAt
+            ? `Backed up ${agoLabel(status.lastSyncedAt, now).toLowerCase()}.`
+            : 'Waiting to back up.';
+
+  async function finish() {
+    setBusy(true);
+    try {
+      await signOut(db);
+    } catch {
+      Alert.alert("Couldn't sign out", 'Please try again.');
+      setBusy(false);
+    }
+  }
+
+  // Decision F5: sync first; warn if anything is still only on this phone; then remove it from this phone.
+  async function onSignOut() {
+    setBusy(true);
+    const left = await prepareSignOut(db).catch(() => 1);
+    setBusy(false);
+    Alert.alert(
+      'Sign out?',
+      left > 0
+        ? `${left} ${left === 1 ? "change hasn't" : "changes haven't"} been backed up yet and will be lost. Connect to the internet first to keep them.`
+        : "Your logs are backed up. They'll be removed from this phone and come back when you sign in again.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: left > 0 ? 'Sign out anyway' : 'Sign out', style: left > 0 ? 'destructive' : 'default', onPress: finish },
+      ],
+    );
+  }
+
   return (
     <>
       <ThemedText type="title2" accessibilityRole="header">
         Signed in
       </ThemedText>
       <ThemedText type="body">Signed in as {label}.</ThemedText>
-      <ThemedText type="subhead" themeColor="textSecondary">
-        Your logs stay on this phone. Backup and sharing with your partner arrive in a coming update.
+      <ThemedText type="body" accessibilityLiveRegion="polite">
+        {line}
       </ThemedText>
-      <Button
-        label="Sign out"
-        variant="secondary"
-        disabled={busy}
-        onPress={() =>
-          Alert.alert('Sign out?', 'Your logs stay on this phone.', [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Sign out',
-              onPress: async () => {
-                setBusy(true);
-                try {
-                  await signOut();
-                } catch {
-                  Alert.alert("Couldn't sign out", 'Please try again.');
-                } finally {
-                  setBusy(false);
-                }
-              },
-            },
-          ])
-        }
-      />
+      {waiting !== undefined && waiting > 0 && status.state !== 'syncing' && (
+        <ThemedText type="subhead" themeColor="textSecondary">
+          {waiting} {waiting === 1 ? 'change' : 'changes'} waiting to back up.
+        </ThemedText>
+      )}
+      <Button label="Back up now" variant="secondary" disabled={busy || status.state === 'syncing'} onPress={() => syncNow(db)} />
+      <Button label="Sign out" variant="text" disabled={busy} onPress={onSignOut} />
     </>
   );
 }
