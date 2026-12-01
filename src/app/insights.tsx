@@ -1,12 +1,16 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { useCallback, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Button } from '@/components/ui/button';
 import { Radius, Spacing } from '@/constants/theme';
 import { entriesSince, listEntries } from '@/db/repositories/entries';
 import { useLiveQuery } from '@/db/use-live-query';
 import { useSelectedChild } from '@/features/children/use-children';
+import { developmentalReportHtml, reportFileName } from '@/features/export/developmental-report';
+import { day } from '@/features/export/doctor-summary';
+import { sharePdf } from '@/features/export/export';
 import {
   feedClusters,
   growthVelocity,
@@ -16,6 +20,8 @@ import {
   sideBalance,
   type GrowthMetric,
 } from '@/features/insights/insights';
+import { foodStats, newFoods, pottyByTimeOfDay, pottyWeeks, routineConsistency, routineDays } from '@/features/insights/toddler';
+import { routineItems } from '@/features/logging/toddler';
 import { useFormat } from '@/features/settings/preferences';
 import { DayBars } from '@/features/summary/day-bars';
 import { summaryStart } from '@/features/summary/summary';
@@ -46,7 +52,8 @@ const GROWTH: { metric: GrowthMetric; label: string }[] = [
 
 /**
  * 30-day patterns from the child's own logs (PRD section 5, premium column): feed intervals, side
- * balance, cluster feeds, bottle intake, pumping by time of day, sleep and growth velocity.
+ * balance, cluster feeds, bottle intake, pumping by time of day, sleep and growth velocity; and for
+ * toddlers (Toddler Plus, item 28) foods offered, new foods, potty, routine and a developmental report.
  * shortcut: open to every household until items 20-21 add the Plus entitlement and locked previews.
  */
 export default function InsightsScreen() {
@@ -60,12 +67,13 @@ export default function InsightsScreen() {
     'entries',
     useCallback((db: SQLiteDatabase) => (childId ? entriesSince(db, childId, from) : Promise.resolve([])), [childId, from]),
   );
-  const growth = useLiveQuery(
+  const records = useLiveQuery(
     'entries',
-    useCallback((db: SQLiteDatabase) => (childId ? listEntries(db, childId, { types: ['growth'], limit: 500 }) : Promise.resolve([])), [childId]),
+    useCallback((db: SQLiteDatabase) => (childId ? listEntries(db, childId, { types: ['growth', 'milestone'], limit: 500 }) : Promise.resolve([])), [childId]),
   );
+  const [sharing, setSharing] = useState(false);
 
-  if (!child || !entries || !growth) return null;
+  if (!child || !entries || !records) return null;
   const days = insightDays(entries, now);
   const has = (type: string) => entries.some((e) => e.type === type);
   const feeds = has('breastfeed') || has('bottle');
@@ -75,9 +83,29 @@ export default function InsightsScreen() {
   const lastCluster = clusters[clusters.length - 1];
   const pumps = pumpByTimeOfDay(entries);
   const velocities = GROWTH.flatMap((g) => {
-    const v = growthVelocity(growth, g.metric);
+    const v = growthVelocity(records, g.metric);
     return v ? [{ ...g, ...v }] : [];
   });
+  const foods = foodStats(entries);
+  const tried = newFoods(entries);
+  const weeks = pottyWeeks(entries, now);
+  const pottyParts = pottyByTimeOfDay(entries);
+  const routine = routineItems(child);
+  const routineWeek = routineDays(entries, routine, now);
+
+  // shortcut: open to every household until items 20-21 add the Plus entitlement (the report is Toddler Plus).
+  async function shareReport() {
+    if (!child || !entries || !records) return;
+    setSharing(true);
+    try {
+      const html = developmentalReportHtml({ child, recent: entries, records, routine, now, fmt });
+      await sharePdf(html, reportFileName(child.name, now));
+    } catch {
+      Alert.alert("Couldn't make the PDF", 'Please try again.');
+    } finally {
+      setSharing(false);
+    }
+  }
 
   return (
     <ScrollView style={{ backgroundColor: theme.canvas }} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
@@ -87,7 +115,7 @@ export default function InsightsScreen() {
 
       {!entries.length && !velocities.length && (
         <ThemedText type="body" themeColor="textSecondary">
-          Log feeds, sleep and pumping for a few days to see patterns here.
+          Log feeds, sleep, meals or potty for a few days to see patterns here.
         </ThemedText>
       )}
 
@@ -196,6 +224,69 @@ export default function InsightsScreen() {
           ))}
         </Card>
       )}
+
+      {foods.length > 0 && (
+        <Card title="Foods offered" note={`${foods.length} different ${foods.length === 1 ? 'food' : 'foods'}. Ate most or all, of the meals with an amount logged`}>
+          {foods.slice(0, 8).map((f) => (
+            <ThemedText key={f.food} type="body">
+              {f.food}: {f.offered} {f.offered === 1 ? 'time' : 'times'}
+              {f.rated ? `, ate most or all ${f.mostly} of ${f.rated}` : ''}
+            </ThemedText>
+          ))}
+        </Card>
+      )}
+      {tried.length > 0 && (
+        <Card title="New foods" note="Meals marked as a new food, newest first">
+          {tried.slice(0, 10).map((m) => (
+            <ThemedText key={m.id} type="body">
+              {day(m.startedAt)}: {m.details.foods.join(', ') || 'No food named'}
+              {m.details.reaction ? ` · ${m.details.reaction}` : ''}
+            </ThemedText>
+          ))}
+        </Card>
+      )}
+
+      {has('potty') && (
+        <>
+          <Card title="Potty by week" note="Successes out of everything logged, 7 days at a time">
+            {weeks.map((w) => {
+              const all = w.success + w.accident + w.nothing;
+              return (
+                <ThemedText key={w.key} type="body">
+                  From {w.label}: {all ? `${w.success} of ${all} (${Math.round((w.success / all) * 100)}%)` : 'none logged'}
+                  {w.accident ? `, ${w.accident} ${w.accident === 1 ? 'accident' : 'accidents'}` : ''}
+                </ThemedText>
+              );
+            })}
+          </Card>
+          <DayBars
+            title="Potty successes by time of day"
+            note={`Over ${INSIGHT_DAYS} days`}
+            days={pottyParts}
+            value={(p) => p.successes}
+            short={String}
+            spoken={(n) => `${n} ${n === 1 ? 'success' : 'successes'}`}
+            colour={theme.potty}
+          />
+        </>
+      )}
+
+      {has('routine') && (
+        <DayBars
+          title="Routine this week"
+          note={`${routineConsistency(routineWeek)}% of ${routine.length} daily items ticked`}
+          days={routineWeek}
+          value={(d) => d.done}
+          short={String}
+          spoken={(n) => `${n} of ${routine.length} ticked`}
+          colour={theme.routine}
+        />
+      )}
+
+      <Button label={sharing ? 'Making the PDF…' : 'Share developmental report'} variant="secondary" disabled={sharing} onPress={shareReport} />
+      <ThemedText type="footnote" themeColor="textSecondary">
+        A PDF of the last {INSIGHT_DAYS} days for family or the doctor: milestones, growth, meals, potty, routine and sleep.
+      </ThemedText>
     </ScrollView>
   );
 }

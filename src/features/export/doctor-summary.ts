@@ -12,7 +12,18 @@ import type { Format } from '@/lib/units';
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-const day = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+/** Shared by every PDF report. */
+export const REPORT_CSS = `
+  body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #222; font-size: 12px; margin: 32px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 14px; margin: 20px 0 6px; }
+  p { margin: 0 0 4px; } .muted { color: #666; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #ddd; padding: 4px 6px; text-align: left; }
+  tr.total td { font-weight: bold; border-top: 2px solid #999; }
+  footer { margin-top: 24px; font-size: 10px; color: #666; }
+`;
+
+export const day = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 const GROWTH_ROWS = 3;
 
 export function doctorSummaryHtml({
@@ -81,15 +92,7 @@ export function doctorSummaryHtml({
     .map((e) => `<li><b>${escapeHtml(`${day(e.startedAt)} ${fmt.time(e.startedAt)} · ${entryTitle(e)}`)}</b>: ${escapeHtml(e.note!)}</li>`);
 
   return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><style>
-  body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #222; font-size: 12px; margin: 32px; }
-  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 14px; margin: 20px 0 6px; }
-  p { margin: 0 0 4px; } .muted { color: #666; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { border-bottom: 1px solid #ddd; padding: 4px 6px; text-align: left; }
-  tr.total td { font-weight: bold; border-top: 2px solid #999; }
-  footer { margin-top: 24px; font-size: 10px; color: #666; }
-</style></head><body>
+<html><head><meta charset="utf-8"><style>${REPORT_CSS}</style></head><body>
 <h1>${name}: 7-day summary</h1>
 <p>Born ${escapeHtml(day(new Date(`${child.birthDate}T12:00:00`).getTime()))} · ${escapeHtml(ageLabel(child.birthDate, today, child.dueDate))}</p>
 <p class="muted">${escapeHtml(`${day(new Date(`${days[0].key}T12:00:00`).getTime())} to ${day(now)}. Today is so far. Feeds are breast and bottle.`)}</p>
