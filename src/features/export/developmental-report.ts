@@ -1,6 +1,7 @@
 import type { Child, Entry, EpochMs } from '@/db/types';
 import { day, escapeHtml, REPORT_CSS } from '@/features/export/doctor-summary';
 import { INSIGHT_DAYS, insightDays } from '@/features/insights/insights';
+import { summaryStart } from '@/features/summary/summary';
 import { foodStats, newFoods, pottyWeeks, routineConsistency, routineDays } from '@/features/insights/toddler';
 import { durationLabel } from '@/features/timeline/describe';
 import { ageLabel, toDateKey } from '@/lib/time';
@@ -28,7 +29,7 @@ export function developmentalReportHtml({
   fmt: Format;
 }): string {
   const today = dateKey(now);
-  const from = now - INSIGHT_DAYS * 86_400_000;
+  const from = summaryStart(now, INSIGHT_DAYS); // the same first day as Insights and `recent`
   const row = (values: string[], tag = 'td') => `<tr>${values.map((v) => `<${tag}>${escapeHtml(v)}</${tag}>`).join('')}</tr>`;
   const table = (head: string[], rows: string[][]) => `<table>${row(head, 'th')}${rows.map((r) => row(r)).join('')}</table>`;
   const none = '<p class="muted">None logged.</p>';
@@ -97,7 +98,7 @@ export function developmentalReportHtml({
           ),
         )
       : '',
-    ticked ? section('Routine', `<p>${routineConsistency(ticks)}% of the daily routine ticked over ${INSIGHT_DAYS} days.</p>`) : '',
+    ticked ? section('Routine', `<p>${routineConsistency(ticks)}% of the daily routine ticked, from the first tick in these ${INSIGHT_DAYS} days.</p>`) : '',
     sleepDays.length
       ? section('Sleep', `<p>${durationLabel(sleepDays.reduce((s, d) => s + d.sleepMs, 0) / sleepDays.length)} a day on average, over ${sleepDays.length} days with sleep logged.</p>`)
       : '',

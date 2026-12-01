@@ -21,6 +21,8 @@ export const REPORT_CSS = `
   th, td { border-bottom: 1px solid #ddd; padding: 4px 6px; text-align: left; }
   tr.total td { font-weight: bold; border-top: 2px solid #999; }
   footer { margin-top: 24px; font-size: 10px; color: #666; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; } /* keep a heading with what follows it */
+  tr, p { break-inside: avoid; page-break-inside: avoid; }
 `;
 
 export const day = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });

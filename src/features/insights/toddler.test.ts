@@ -40,7 +40,7 @@ test('potty: 4 weeks ending today, and successes by time of day', () => {
 test('routine: only current items, each counted once a day', () => {
   const days = routineDays([tick(28, 'Bath'), tick(28, 'Bath'), tick(28, 'Old item'), tick(27, 'Nap'), tick(27, 'Bath')], ['Nap', 'Bath'], now);
   expect(days.map((d) => d.done)).toEqual([0, 0, 0, 0, 0, 2, 1]);
-  expect(routineConsistency(days)).toBe(21); // 3 of 14
+  expect(routineConsistency(days)).toBe(75); // 3 of 4: the 5 days before the first tick don't count
   expect(routineConsistency([])).toBe(0);
 });
 

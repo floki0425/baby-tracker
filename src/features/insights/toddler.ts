@@ -94,8 +94,12 @@ export function routineDays(entries: Entry[], items: string[], now: EpochMs, day
   });
 }
 
-/** Share of the routine ticked over the days, 0 to 100. */
+/**
+ * Share of the routine ticked, 0 to 100, from the first day anything was ticked: days before the
+ * parent started using the routine are not misses.
+ */
 export function routineConsistency(days: RoutineDay[]): number {
-  const total = days.reduce((s, d) => s + d.total, 0);
-  return total ? Math.round((days.reduce((s, d) => s + d.done, 0) / total) * 100) : 0;
+  const used = days.slice(Math.max(0, days.findIndex((d) => d.done > 0)));
+  const total = used.reduce((s, d) => s + d.total, 0);
+  return total ? Math.round((used.reduce((s, d) => s + d.done, 0) / total) * 100) : 0;
 }

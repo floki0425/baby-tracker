@@ -274,7 +274,7 @@ export default function InsightsScreen() {
       {has('routine') && (
         <DayBars
           title="Routine this week"
-          note={`${routineConsistency(routineWeek)}% of ${routine.length} daily items ticked`}
+          note={`${routineConsistency(routineWeek)}% of ${routine.length} daily items ticked, from the first tick this week`}
           days={routineWeek}
           value={(d) => d.done}
           short={String}
