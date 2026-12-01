@@ -74,7 +74,7 @@ export default function DiaperSheet() {
             accessibilityLabel={`Log ${label.toLowerCase()} diaper for ${names}`}
             disabled={saving}
             onPress={() => onKind(kind, label)}
-            style={({ pressed }) => [styles.kind, large && { flexBasis: '100%' }, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.diaper }]}>
+            style={({ pressed }) => [styles.kind, large && { flexBasis: '100%' }, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
             <ThemedText type="title3">{label}</ThemedText>
           </Pressable>
         ))}
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     minHeight: Size.quickLog * 0.6,
     borderRadius: Radius.lg,
-    borderWidth: 2,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -95,7 +95,7 @@ export default function PottySheet() {
             accessibilityLabel={`Log potty ${label.toLowerCase()} for ${child.name}`}
             disabled={saving}
             onPress={() => onResult(result, label)}
-            style={({ pressed }) => [styles.result, large && { flexBasis: '100%' }, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.potty }]}>
+            style={({ pressed }) => [styles.result, large && { flexBasis: '100%' }, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
             <ThemedText type="title3">{label}</ThemedText>
           </Pressable>
         ))}
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     minHeight: Size.quickLog * 0.6,
     borderRadius: Radius.lg,
-    borderWidth: 2,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

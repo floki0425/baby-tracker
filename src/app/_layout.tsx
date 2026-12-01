@@ -55,6 +55,7 @@ export default function RootLayout() {
               <Stack.Screen name="log/milestone" options={{ ...SHEET, sheetAllowedDetents: [1] }} />
               <Stack.Screen name="log/meal" options={{ ...SHEET, sheetAllowedDetents: [1] }} />
               <Stack.Screen name="log/potty" options={{ ...SHEET, sheetAllowedDetents: [0.6, 1] }} />
+              <Stack.Screen name="today-layout" options={{ headerShown: true, title: 'Today layout', headerBackTitle: 'Settings' }} />
               <Stack.Screen name="routine" options={{ headerShown: true, title: 'Routine', headerBackTitle: 'Trackers' }} />
               <Stack.Screen name="history/[type]" options={{ headerShown: true, headerBackTitle: 'Trackers' }} />
               <Stack.Screen name="join/index" options={{ headerShown: true, title: 'Join a family', headerBackTitle: 'Back' }} />

@@ -11,7 +11,7 @@ import { useNow } from '@/hooks/use-now';
 import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Phase 3 timer card on Today: tinted so a running timer stands out; tap to open, Stop to finish. */
+/** Timer card on Today: the peach tint makes a running timer stand out; tap to open, Stop to finish. */
 /** `canStop` is false for a caregiver who may not change this timer (caregiver roles). */
 export function TimerCard({ timer, canStop = true }: { timer: Timer; canStop?: boolean }) {
   const theme = useTheme();
@@ -22,7 +22,7 @@ export function TimerCard({ timer, canStop = true }: { timer: Timer; canStop?: b
   const clock = clockLabel(timerElapsed(timer, now));
 
   return (
-    <View style={[styles.card, large && styles.stacked, { backgroundColor: theme.selected, borderColor: theme.primary }]}>
+    <View style={[styles.card, large && styles.stacked, { backgroundColor: theme.selected }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${clock}. Open timer`}
@@ -39,7 +39,7 @@ export function TimerCard({ timer, canStop = true }: { timer: Timer; canStop?: b
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[16], borderRadius: Radius.lg, borderWidth: 2 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[16], borderRadius: Radius.lg },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   text: { flex: 1, gap: Spacing[4] },
   fit: { flex: 0 },

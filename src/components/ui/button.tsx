@@ -24,7 +24,7 @@ export function Button({ label, onPress, variant = 'primary', disabled = false }
       style={({ pressed }) => [
         styles.base,
         variant === 'primary' && { backgroundColor: pressed ? theme.primaryPressed : theme.primary },
-        variant === 'secondary' && { borderWidth: 1.5, borderColor: theme.primary, opacity: pressed ? 0.7 : 1 },
+        variant === 'secondary' && { borderWidth: 1.5, borderColor: theme.primary, backgroundColor: theme.card, opacity: pressed ? 0.7 : 1 },
         variant === 'text' && { minHeight: Size.touchMin, opacity: pressed ? 0.6 : 1 },
         disabled && styles.disabled,
       ]}>
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
   base: {
     maxWidth: '100%',
     minHeight: Size.button,
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
     paddingHorizontal: Spacing[16],
     alignItems: 'center',
     justifyContent: 'center',

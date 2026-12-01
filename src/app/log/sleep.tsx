@@ -58,7 +58,7 @@ export default function SleepSheet() {
         accessibilityRole="button"
         accessibilityLabel={running ? `Stop sleep for ${child.name}, asleep ${clockLabel(timerElapsed(running, now))}` : `Start sleep for ${child.name}`}
         onPress={running ? () => stop(running, { after: router.back }) : start}
-        style={({ pressed }) => [styles.big, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.sleep }]}>
+        style={({ pressed }) => [styles.big, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
         <ThemedText type="title1">{running ? 'Stop' : 'Start sleep'}</ThemedText>
         {running && (
           <ThemedText type="headline" themeColor="textSecondary">
@@ -126,7 +126,7 @@ function PastSleepForm({ child }: { child: Child }) {
 
 const styles = StyleSheet.create({
   content: { padding: Spacing[20], gap: Spacing[16] },
-  big: { minHeight: Size.quickLog, borderRadius: Radius.lg, borderWidth: 2, alignItems: 'center', justifyContent: 'center', gap: Spacing[4] },
+  big: { minHeight: Size.quickLog, borderRadius: Radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing[4] },
   past: { gap: Spacing[12] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
 });

@@ -16,7 +16,7 @@ export function Segmented<T extends string>({
 }) {
   const theme = useTheme();
   return (
-    <View accessibilityRole="tablist" style={[styles.track, { backgroundColor: theme.selected }]}>
+    <View accessibilityRole="tablist" style={[styles.track, { backgroundColor: theme.card, borderColor: theme.border }]}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -25,8 +25,8 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, selected && { backgroundColor: theme.card }]}>
-            <ThemedText type="headline" themeColor={selected ? 'text' : 'textSecondary'}>
+            style={[styles.segment, selected && { backgroundColor: theme.selected }]}>
+            <ThemedText type="headline" themeColor={selected ? 'link' : 'textSecondary'}>
               {o.label}
             </ThemedText>
           </Pressable>
@@ -37,6 +37,6 @@ export function Segmented<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderRadius: Radius.md, padding: Spacing[4], gap: Spacing[4] },
-  segment: { flex: 1, minHeight: Size.touchMin, borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
+  track: { flexDirection: 'row', borderRadius: Radius.lg, borderWidth: 1, padding: Spacing[4], gap: Spacing[4] },
+  segment: { flex: 1, minHeight: Size.touchMin, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
 });

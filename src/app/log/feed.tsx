@@ -129,7 +129,7 @@ function BreastPart({ child }: { child: Child }) {
             accessibilityRole="button"
             accessibilityLabel={`Start feeding on the ${label.toLowerCase()} for ${child.name}`}
             onPress={() => onSide(side)}
-            style={({ pressed }) => [styles.side, large && styles.fit, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.feed }]}>
+            style={({ pressed }) => [styles.side, large && styles.fit, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
             <ThemedText type="title1">{label.charAt(0)}</ThemedText>
             <ThemedText type="headline">{label}</ThemedText>
           </Pressable>
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: Size.quickLog,
     borderRadius: Radius.lg,
-    borderWidth: 2,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing[4],

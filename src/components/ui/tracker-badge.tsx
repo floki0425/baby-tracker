@@ -20,16 +20,17 @@ const ICONS: Record<Tracker, IconName> = {
   routine: 'listChecks',
 };
 
-/** Phase 3 tracker badge: a square tinted in the tracker colour, its icon inside. */
+/** Tracker badge (reference board): the icon in its tracker colour on a soft tint of the same colour. */
 export function TrackerBadge({ tracker, size = 36, icon }: { tracker: Tracker; size?: number; icon?: IconName }) {
   const theme = useTheme();
   return (
-    <View style={[styles.badge, { width: size, height: size, backgroundColor: theme[tracker as ThemeColor] }]}>
-      <Icon name={icon ?? ICONS[tracker]} size={Math.round(size * 0.6)} color="textOnPrimary" />
+    // 6-digit hex tokens, so the '24' suffix is a ~14% alpha tint.
+    <View style={[styles.badge, { width: size, height: size, backgroundColor: `${theme[tracker as ThemeColor]}24` }]}>
+      <Icon name={icon ?? ICONS[tracker]} size={Math.round(size * 0.58)} color={tracker as ThemeColor} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: { borderRadius: Radius.sm, alignItems: 'center', justifyContent: 'center' },
+  badge: { borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
 });

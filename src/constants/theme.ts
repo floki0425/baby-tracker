@@ -16,21 +16,28 @@ export const Palette = {
   mutedBrown: '#94563B',
 } as const;
 
+/** The tab bar keeps its Phase 1 colours: it is frozen while the screens follow the reference board. */
+export const Nav = {
+  light: { bar: Palette.warmWhite, indicator: Palette.peach, tint: Palette.primary, icon: Palette.mutedBrown, label: Palette.mutedBrown, labelSelected: '#B5340F' },
+  dark: { bar: '#2A1E19', indicator: '#3A2A22', tint: '#FF7A4D', icon: '#D2AE98', label: '#D2AE98', labelSelected: '#FF8E66' },
+} as const;
+
 /** Semantic colours. Same keys in light and dark, so a screen never checks the appearance itself. */
 export const Colors = {
   light: {
-    canvas: Palette.cream,
-    card: Palette.warmWhite,
-    selected: Palette.peach,
-    sheet: Palette.warmWhite,
-    text: Palette.darkBrown,
-    textSecondary: Palette.mutedBrown,
+    // Reference board (reference-ui-ux): pale warm canvas, white cards on a hairline, one burnt-orange action colour.
+    canvas: '#FBF4EB',
+    card: Palette.white,
+    selected: '#F9E3C9',
+    sheet: '#FFFBF6',
+    text: '#3A1E14',
+    textSecondary: '#8A5A44',
     textOnPrimary: Palette.white,
-    link: '#B5340F',
-    primary: Palette.primary,
-    primaryPressed: '#B5340F',
+    link: '#B04508',
+    primary: '#CD530A',
+    primaryPressed: '#B04508',
     accent: Palette.accent,
-    border: '#E8C9A8',
+    border: '#F0DFCC',
     borderStrong: Palette.mutedBrown,
     feed: '#D53D14',
     diaper: '#1F8478',

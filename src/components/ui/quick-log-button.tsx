@@ -2,11 +2,11 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { TrackerBadge, type Tracker } from '@/components/ui/tracker-badge';
-import { Radius, Size, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Phase 3 quick-log button: at least 120 tall, a tinted tracker badge and a label. */
+/** Quick-log tile (reference board): four across, the tinted tracker badge over its label; two across with large text. */
 export function QuickLogButton({ label, tracker, onPress, a11y }: { label: string; tracker: Tracker; onPress: () => void; a11y: string }) {
   const theme = useTheme();
   const large = useLargeText();
@@ -15,21 +15,29 @@ export function QuickLogButton({ label, tracker, onPress, a11y }: { label: strin
       accessibilityRole="button"
       accessibilityLabel={a11y}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, large && styles.full, { backgroundColor: pressed ? theme.selected : theme.card }]}>
-      <TrackerBadge tracker={tracker} />
-      <ThemedText type="quickLog">{label}</ThemedText>
+      style={({ pressed }) => [styles.button, large && styles.large, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
+      <TrackerBadge tracker={tracker} size={44} />
+      <ThemedText type="footnote" numberOfLines={1} style={styles.label}>
+        {label}
+      </ThemedText>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  // 22% + three 12-pt gaps fills the row; the tile stays near square and far above the 44-pt touch minimum.
   button: {
-    flexBasis: '47%',
+    flexBasis: '22%',
     flexGrow: 1,
-    minHeight: Size.quickLog,
+    minHeight: 92,
     borderRadius: Radius.lg,
-    padding: Spacing[16],
-    justifyContent: 'space-between',
+    borderWidth: 1,
+    paddingVertical: Spacing[12],
+    paddingHorizontal: Spacing[4],
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing[8],
   },
-  full: { flexBasis: '100%' },
+  large: { flexBasis: '47%' },
+  label: { fontWeight: '600' },
 });

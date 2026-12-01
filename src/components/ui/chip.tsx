@@ -14,7 +14,7 @@ export function Chip({ label, selected, onPress, a11y }: { label: string; select
       accessibilityState={{ selected }}
       onPress={onPress}
       hitSlop={HIT}
-      style={[styles.chip, { backgroundColor: selected ? theme.primary : theme.selected }]}>
+      style={[styles.chip, { backgroundColor: selected ? theme.primary : theme.card, borderColor: selected ? theme.primary : theme.border }]}>
       <ThemedText type="subhead" themeColor={selected ? 'textOnPrimary' : 'text'}>
         {label}
       </ThemedText>
@@ -26,5 +26,5 @@ export function Chip({ label, selected, onPress, a11y }: { label: string; select
 const HIT = { top: 5, bottom: 5 };
 
 const styles = StyleSheet.create({
-  chip: { maxWidth: '100%', minHeight: Size.touchMin - 10, justifyContent: 'center', paddingHorizontal: Spacing[12], borderRadius: Radius.full },
+  chip: { maxWidth: '100%', minHeight: Size.touchMin - 10, justifyContent: 'center', paddingHorizontal: Spacing[12], borderRadius: Radius.full, borderWidth: 1 },
 });

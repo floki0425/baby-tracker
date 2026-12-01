@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import type { IconName } from '@/components/ui/icon';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { TrackerBadge, type Tracker } from '@/components/ui/tracker-badge';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import { listStoredStash } from '@/db/repositories/stash';
@@ -24,7 +24,7 @@ export default function TrackersScreen() {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <ChildHeader compact />
         <ThemedText type="titleLarge" accessibilityRole="header">
           Trackers
@@ -85,7 +85,7 @@ export default function TrackersScreen() {
           tracker="milestone"
           onPress={() => router.push('/history/milestone')}
         />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -97,21 +97,22 @@ function TrackerRow({ title, detail, label, tracker, icon, onPress }: { title: s
       accessibilityRole="button"
       accessibilityLabel={label ?? `${title}, ${detail}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.selected : theme.card }]}>
-      <TrackerBadge tracker={tracker} icon={icon} />
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
+      <TrackerBadge tracker={tracker} icon={icon} size={44} />
       <View style={styles.rowText}>
         <ThemedText type="headline">{title}</ThemedText>
         <ThemedText type="subhead" themeColor="textSecondary">
           {detail}
         </ThemedText>
       </View>
+      <Icon name="caretRight" size={16} color="textSecondary" />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], gap: Spacing[12] },
-  row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12], borderRadius: Radius.lg },
+  content: { paddingHorizontal: Spacing[20], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[12] },
+  row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12], borderRadius: Radius.lg, borderWidth: 1 },
   rowText: { flex: 1 },
 });

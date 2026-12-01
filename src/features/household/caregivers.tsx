@@ -111,7 +111,7 @@ export function Caregivers() {
   );
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card }]}>
+    <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
       {me ? row(me, true) : <ThemedText type="body">You</ThemedText>}
       {others.map((m) => (
         <View key={m.id} style={styles.member}>
@@ -146,7 +146,7 @@ export function Caregivers() {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: Spacing[16], borderRadius: Radius.lg, gap: Spacing[12] },
+  card: { padding: Spacing[16], borderRadius: Radius.lg, borderWidth: 1, gap: Spacing[12] },
   member: { gap: Spacing[4] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
 });

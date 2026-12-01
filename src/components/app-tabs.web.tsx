@@ -1,9 +1,8 @@
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'expo-router/ui';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Radius, Size, Spacing } from '@/constants/theme';
+import { Nav, Radius, Size, Spacing, Type } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 /** Web preview only: the iPhone app uses the native tab bar in app-tabs.tsx. */
 export default function AppTabs() {
@@ -31,13 +30,12 @@ export default function AppTabs() {
 }
 
 function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+  const nav = Nav[useColorScheme() === 'dark' ? 'dark' : 'light'];
   return (
     <Pressable {...(props as React.ComponentProps<typeof Pressable>)} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView type={isFocused ? 'selected' : 'card'} style={styles.button}>
-        <ThemedText type="subhead" themeColor={isFocused ? 'link' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+      <View style={[styles.button, { backgroundColor: isFocused ? nav.indicator : nav.bar }]}>
+        <Text style={[Type.subhead, { color: isFocused ? nav.labelSelected : nav.label }]}>{children}</Text>
+      </View>
     </Pressable>
   );
 }

@@ -1,8 +1,8 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 import { DynamicColorIOS, Platform } from 'react-native';
 
-import { Colors, type ThemeColor } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Nav } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 const TABS = [
   {
@@ -32,18 +32,18 @@ const TABS = [
 ] as const;
 
 export default function AppTabs() {
-  const theme = useTheme();
+  const nav = Nav[useColorScheme() === 'dark' ? 'dark' : 'light'];
   // iOS 26 draws the bar itself over any background, so iOS colours must switch with the appearance natively.
-  const color = (key: ThemeColor) =>
-    Platform.OS === 'ios' ? DynamicColorIOS({ light: Colors.light[key], dark: Colors.dark[key] }) : theme[key];
+  const color = (key: keyof typeof nav) =>
+    Platform.OS === 'ios' ? DynamicColorIOS({ light: Nav.light[key], dark: Nav.dark[key] }) : nav[key];
 
   return (
     <NativeTabs
-      backgroundColor={theme.card}
-      indicatorColor={theme.selected}
-      tintColor={color('primary')}
-      iconColor={{ default: color('textSecondary'), selected: color('primary') }}
-      labelStyle={{ default: { color: color('textSecondary') }, selected: { color: color('link') } }}>
+      backgroundColor={nav.bar}
+      indicatorColor={nav.indicator}
+      tintColor={color('tint')}
+      iconColor={{ default: color('icon'), selected: color('tint') }}
+      labelStyle={{ default: { color: color('label') }, selected: { color: color('labelSelected') } }}>
       {TABS.map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>

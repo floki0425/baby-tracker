@@ -63,6 +63,8 @@ export default function SettingsScreen() {
         These choices apply to this phone only. Automatic follows the light or dark setting on your iPhone.
       </ThemedText>
 
+      <Button label="Today layout" variant="secondary" onPress={() => router.push('/today-layout')} />
+
       <YourData />
     </ScrollView>
   );

@@ -28,7 +28,7 @@ export default function FamilyScreen() {
         </ThemedText>
 
         <ThemedText type="headline">Children</ThemedText>
-        <View style={[styles.list, { backgroundColor: theme.card }]}>
+        <View style={[styles.list, { backgroundColor: theme.card, borderColor: theme.border }]}>
           {children.map((child) => {
             const age = ageLabel(child.birthDate, today, child.dueDate);
             return (
@@ -39,8 +39,8 @@ export default function FamilyScreen() {
                 disabled={!fullAccess}
                 onPress={() => router.push({ pathname: '/child/[id]', params: { id: child.id } })}
                 style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.selected }]}>
-                <View style={[styles.avatar, { backgroundColor: theme[child.colour as ThemeColor] ?? theme.primary }]}>
-                  <ThemedText type="headline" themeColor="textOnPrimary">
+                <View style={[styles.avatar, { backgroundColor: `${theme[child.colour as ThemeColor] ?? theme.primary}24` }]}>
+                  <ThemedText type="headline" style={{ color: theme[child.colour as ThemeColor] ?? theme.primary }}>
                     {child.name.charAt(0).toUpperCase()}
                   </ThemedText>
                 </View>
@@ -71,7 +71,7 @@ export default function FamilyScreen() {
           accessibilityRole="button"
           accessibilityLabel={session ? `Account: signed in as ${session.user.email ?? 'your Apple ID'}` : 'Back up and share with your partner'}
           onPress={() => router.push('/account')}
-          style={({ pressed }) => [styles.list, styles.row, { backgroundColor: pressed ? theme.selected : theme.card }]}>
+          style={({ pressed }) => [styles.list, styles.row, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
           <View style={styles.rowText}>
             <ThemedText type="headline">{session ? 'Signed in' : 'Back up and share with your partner'}</ThemedText>
             <ThemedText type="subhead" themeColor="textSecondary">
@@ -85,7 +85,7 @@ export default function FamilyScreen() {
           accessibilityRole="button"
           accessibilityLabel="Settings: units, time format and appearance"
           onPress={() => router.push('/settings')}
-          style={({ pressed }) => [styles.list, styles.row, { backgroundColor: pressed ? theme.selected : theme.card }]}>
+          style={({ pressed }) => [styles.list, styles.row, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
           <View style={styles.rowText}>
             <ThemedText type="headline">Units, time and appearance</ThemedText>
             <ThemedText type="subhead" themeColor="textSecondary">
@@ -102,7 +102,7 @@ export default function FamilyScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[12] },
-  list: { borderRadius: Radius.lg, overflow: 'hidden' },
+  list: { borderRadius: Radius.lg, borderWidth: 1, overflow: 'hidden' },
   row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12] },
   avatar: { width: 40, height: 40, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1 },

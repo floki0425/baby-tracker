@@ -96,7 +96,7 @@ export default function PumpSheet() {
           accessibilityRole="button"
           accessibilityLabel={running ? `Stop pumping, ${clockLabel(timerElapsed(running, now))}` : 'Start pumping timer'}
           onPress={running ? () => setStopping({ id: running.id, end: resolveLogTime(null) }) : start}
-          style={({ pressed }) => [styles.big, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.pump }]}>
+          style={({ pressed }) => [styles.big, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
           <ThemedText type="title1">{running ? 'Stop' : 'Start pumping'}</ThemedText>
           {running && (
             <ThemedText type="headline" themeColor="textSecondary">
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   content: { padding: Spacing[20], gap: Spacing[16] },
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing[8] },
   title: { flex: 1, minWidth: '60%' },
-  big: { minHeight: Size.quickLog, borderRadius: Radius.lg, borderWidth: 2, alignItems: 'center', justifyContent: 'center', gap: Spacing[4] },
+  big: { minHeight: Size.quickLog, borderRadius: Radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing[4] },
   form: { gap: Spacing[16] },
   amount: { gap: Spacing[4] },
   switchRow: { minHeight: Size.input, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth },
