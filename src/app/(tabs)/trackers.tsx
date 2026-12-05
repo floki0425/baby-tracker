@@ -9,9 +9,12 @@ import { Radius, Size, Spacing } from '@/constants/theme';
 import { listStoredStash } from '@/db/repositories/stash';
 import { useLiveQuery } from '@/db/use-live-query';
 import { ChildHeader } from '@/features/children/child-header';
+import { useSelectedChild } from '@/features/children/use-children';
 import { stashTotals } from '@/features/logging/stash';
 import { useFormat } from '@/features/settings/preferences';
+import { useLayouts } from '@/features/today/layout-store';
 import { useTheme } from '@/hooks/use-theme';
+import { monthsOld, toDateKey } from '@/lib/time';
 
 // Meals and potty have no history screen of their own: the Timeline, filtered, is their history.
 const openHistory = (filter: string) => router.navigate({ pathname: '/timeline', params: { filter, at: String(Date.now()) } });
@@ -21,6 +24,26 @@ export default function TrackersScreen() {
   const stored = useLiveQuery('stash_items', listStoredStash);
   const totals = stashTotals(stored ?? []);
   const fmt = useFormat();
+  const child = useSelectedChild();
+  const layouts = useLayouts();
+  const toddlerFirst = !!child && (!!layouts[child.id]?.toddler || monthsOld(child.birthDate, toDateKey(new Date())) >= 6);
+
+  const toddlerRows = (
+    <>
+      <SectionLabel>Toddler</SectionLabel>
+      <TrackerRow title="Meals" detail="Offered, eaten and new foods" tracker="meal" onPress={() => openHistory('Meals')} />
+      <TrackerRow title="Potty" detail="Attempts, successes and accidents" tracker="potty" onPress={() => openHistory('Potty')} />
+      <TrackerRow title="Routine" detail="Today's checklist" tracker="routine" onPress={() => router.push('/routine')} />
+    </>
+  );
+  const insightRows = (
+    <>
+      <SectionLabel>Insights</SectionLabel>
+      {/* Reports are not trackers: a neutral tint keeps the tracker colours meaning one tracker each. */}
+      <TrackerRow title="7-day summary" detail="Feeds, diapers and sleep per day" icon="calendar" neutral onPress={() => router.push('/summary')} />
+      <TrackerRow title="30-day patterns" detail="Feeds, pumping, sleep and growth" icon="chartBar" neutral onPress={() => router.push('/insights')} />
+    </>
+  );
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
@@ -42,18 +65,21 @@ export default function TrackersScreen() {
           onPress={() => router.push('/milk-stash')}
         />
         <TrackerRow title="Growth" detail="Weight, length and head size" tracker="growth" onPress={() => router.push('/history/growth')} />
-        <TrackerRow title="Vaccinations" detail="The vaccines you've logged" tracker="health" onPress={() => router.push('/history/vaccination')} />
+        <TrackerRow title="Vaccinations" detail="Each dose and its date" tracker="health" onPress={() => router.push('/history/vaccination')} />
         <TrackerRow title="Milestones" detail="Firsts, with photos" tracker="milestone" onPress={() => router.push('/history/milestone')} />
 
-        <SectionLabel>Toddler</SectionLabel>
-        <TrackerRow title="Meals" detail="Offered, eaten and new foods" tracker="meal" onPress={() => openHistory('Meals')} />
-        <TrackerRow title="Potty" detail="Attempts, successes and accidents" tracker="potty" onPress={() => openHistory('Potty')} />
-        <TrackerRow title="Routine" detail="Today's checklist" tracker="routine" onPress={() => router.push('/routine')} />
-
-        <SectionLabel>Insights</SectionLabel>
-        {/* Reports are not trackers: a neutral tint keeps the tracker colours meaning one tracker each. */}
-        <TrackerRow title="7-day summary" detail="Feeds, diapers and sleep per day" icon="calendar" neutral onPress={() => router.push('/summary')} />
-        <TrackerRow title="30-day patterns" detail="Feeds, pumping, sleep and growth" icon="chartBar" neutral onPress={() => router.push('/insights')} />
+        {/* Age only reorders, nothing disappears (UX step 3): toddler tools come after the reports until 6 months or the toddler layout. */}
+        {toddlerFirst ? (
+          <>
+            {toddlerRows}
+            {insightRows}
+          </>
+        ) : (
+          <>
+            {insightRows}
+            {toddlerRows}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
