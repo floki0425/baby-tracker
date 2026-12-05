@@ -1,13 +1,14 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import type { IconName } from '@/components/ui/icon';
 import { TrackerBadge, type Tracker } from '@/components/ui/tracker-badge';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useLargeText } from '@/hooks/use-large-text';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Quick-log tile (reference board): four across, the tinted tracker badge over its label; two across with large text. */
-export function QuickLogButton({ label, tracker, onPress, a11y }: { label: string; tracker: Tracker; onPress: () => void; a11y: string }) {
+/** Quick-log tile (reference board): four across, the icon on a round tint over its label; two across with large text. */
+export function QuickLogButton({ label, tracker, icon, color, onPress, a11y }: { label: string; tracker?: Tracker; icon?: IconName; color?: ThemeColor; onPress: () => void; a11y: string }) {
   const theme = useTheme();
   const large = useLargeText();
   return (
@@ -16,7 +17,7 @@ export function QuickLogButton({ label, tracker, onPress, a11y }: { label: strin
       accessibilityLabel={a11y}
       onPress={onPress}
       style={({ pressed }) => [styles.button, large && styles.large, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
-      <TrackerBadge tracker={tracker} size={44} />
+      <TrackerBadge tracker={tracker} icon={icon} color={color} size={44} round />
       <ThemedText type="footnote" numberOfLines={1} style={styles.label}>
         {label}
       </ThemedText>

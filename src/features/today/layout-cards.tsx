@@ -63,13 +63,13 @@ export function MealCard({ child, layout, today }: { child: Child; layout: Child
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
       <ThemedText type="headline" accessibilityRole="header">
-        Add Meal tracking to Today?
+        Move Meal to the top row?
       </ThemedText>
       <ThemedText type="body">
-        Meal would take the place of {QUICK_LOGS[replaced].label} on {child.name}&apos;s Today. Meals are always in Trackers either way.
+        Meal would swap places with {QUICK_LOGS[replaced].label} at the top of {child.name}&apos;s Today. Both stay on Today either way.
       </ThemedText>
       <View style={styles.actions}>
-        <Button label="Add Meal" onPress={() => answer(true)} />
+        <Button label="Move Meal up" onPress={() => answer(true)} />
         <Button label="No thanks" variant="text" onPress={() => answer(false)} />
       </View>
     </View>

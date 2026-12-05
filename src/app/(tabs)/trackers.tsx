@@ -29,79 +29,58 @@ export default function TrackersScreen() {
         <ThemedText type="titleLarge" accessibilityRole="header">
           Trackers
         </ThemedText>
-        <TrackerRow
-          title="7-day summary"
-          detail="Feeds, diapers and sleep per day"
-          tracker="sleep"
-          icon="chartBar"
-          onPress={() => router.push('/summary')}
-        />
-        <TrackerRow
-          title="Insights"
-          detail="30-day patterns in feeds, pumping, sleep and growth"
-          tracker="feed"
-          icon="chartBar"
-          onPress={() => router.push('/insights')}
-        />
+        {/* The four newborn trackers come first, in the reference board's order; their history is the filtered Timeline. */}
+        <TrackerRow title="Feeding" detail="Breastfeeding and bottles" tracker="feed" onPress={() => openHistory('Feeds')} />
+        <TrackerRow title="Sleep" detail="Naps and night sleep" tracker="sleep" onPress={() => openHistory('Sleep')} />
+        <TrackerRow title="Diaper" detail="Wet, dirty and both" tracker="diaper" onPress={() => openHistory('Diapers')} />
+        <TrackerRow title="Pumping" detail="Sessions and amounts" tracker="pump" onPress={() => openHistory('Pump')} />
         <TrackerRow
           title="Milk stash"
           detail={`Fridge ${fmt.volume(totals.fridge)} · Freezer ${fmt.volume(totals.freezer)}`}
           tracker="pump"
+          icon="snowflake"
           onPress={() => router.push('/milk-stash')}
         />
-        <TrackerRow
-          title="Meals"
-          detail="What was offered and eaten, new foods"
-          tracker="meal"
-          onPress={() => openHistory('Meals')}
-        />
-        <TrackerRow
-          title="Potty"
-          detail="Attempts, successes and accidents"
-          tracker="potty"
-          onPress={() => openHistory('Potty')}
-        />
-        <TrackerRow
-          title="Routine"
-          detail="Today's checklist"
-          tracker="routine"
-          onPress={() => router.push('/routine')}
-        />
-        <TrackerRow
-          title="Growth"
-          detail="Weight, length and head circumference"
-          tracker="growth"
-          onPress={() => router.push('/history/growth')}
-        />
-        <TrackerRow
-          title="Vaccinations"
-          detail="The vaccines you've logged"
-          tracker="health"
-          onPress={() => router.push('/history/vaccination')}
-        />
-        <TrackerRow
-          title="Milestones"
-          detail="Firsts, with photos"
-          tracker="milestone"
-          onPress={() => router.push('/history/milestone')}
-        />
+        <TrackerRow title="Growth" detail="Weight, length and head size" tracker="growth" onPress={() => router.push('/history/growth')} />
+        <TrackerRow title="Vaccinations" detail="The vaccines you've logged" tracker="health" onPress={() => router.push('/history/vaccination')} />
+        <TrackerRow title="Milestones" detail="Firsts, with photos" tracker="milestone" onPress={() => router.push('/history/milestone')} />
+
+        <SectionLabel>Toddler</SectionLabel>
+        <TrackerRow title="Meals" detail="Offered, eaten and new foods" tracker="meal" onPress={() => openHistory('Meals')} />
+        <TrackerRow title="Potty" detail="Attempts, successes and accidents" tracker="potty" onPress={() => openHistory('Potty')} />
+        <TrackerRow title="Routine" detail="Today's checklist" tracker="routine" onPress={() => router.push('/routine')} />
+
+        <SectionLabel>Insights</SectionLabel>
+        {/* Reports are not trackers: a neutral tint keeps the tracker colours meaning one tracker each. */}
+        <TrackerRow title="7-day summary" detail="Feeds, diapers and sleep per day" icon="calendar" neutral onPress={() => router.push('/summary')} />
+        <TrackerRow title="30-day patterns" detail="Feeds, pumping, sleep and growth" icon="chartBar" neutral onPress={() => router.push('/insights')} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function TrackerRow({ title, detail, label, tracker, icon, onPress }: { title: string; detail: string; label?: string; tracker: Tracker; icon?: IconName; onPress: () => void }) {
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <ThemedText type="subhead" themeColor="textSecondary" accessibilityRole="header" style={styles.section}>
+      {children}
+    </ThemedText>
+  );
+}
+
+type RowProps = { title: string; detail: string; icon?: IconName; onPress: () => void } & ({ tracker: Tracker; neutral?: never } | { tracker?: never; neutral: true; icon: IconName });
+
+function TrackerRow({ title, detail, tracker, icon, neutral, onPress }: RowProps) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label ?? `${title}, ${detail}`}
+      accessibilityLabel={`${title}, ${detail}`}
       onPress={onPress}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
-      <TrackerBadge tracker={tracker} icon={icon} size={44} />
+      <TrackerBadge tracker={tracker} icon={icon} color={neutral ? 'textSecondary' : undefined} size={44} />
       <View style={styles.rowText}>
         <ThemedText type="headline">{title}</ThemedText>
-        <ThemedText type="subhead" themeColor="textSecondary">
+        <ThemedText type="subhead" themeColor="textSecondary" numberOfLines={1}>
           {detail}
         </ThemedText>
       </View>
@@ -115,4 +94,5 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing[20], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[12] },
   row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12], borderRadius: Radius.lg, borderWidth: 1 },
   rowText: { flex: 1 },
+  section: { marginTop: Spacing[12] },
 });

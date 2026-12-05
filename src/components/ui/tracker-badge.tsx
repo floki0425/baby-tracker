@@ -21,12 +21,13 @@ const ICONS: Record<Tracker, IconName> = {
 };
 
 /** Tracker badge (reference board): the icon in its tracker colour on a soft tint of the same colour. */
-export function TrackerBadge({ tracker, size = 36, icon }: { tracker: Tracker; size?: number; icon?: IconName }) {
+export function TrackerBadge({ tracker, size = 36, icon, color, round }: { tracker?: Tracker; size?: number; icon?: IconName; color?: ThemeColor; round?: boolean }) {
   const theme = useTheme();
+  const tint = color ?? (tracker as ThemeColor);
   return (
     // 6-digit hex tokens, so the '24' suffix is a ~14% alpha tint.
-    <View style={[styles.badge, { width: size, height: size, backgroundColor: `${theme[tracker as ThemeColor]}24` }]}>
-      <Icon name={icon ?? ICONS[tracker]} size={Math.round(size * 0.58)} color={tracker as ThemeColor} />
+    <View style={[styles.badge, round && { borderRadius: size / 2 }, { width: size, height: size, backgroundColor: `${theme[tint]}24` }]}>
+      <Icon name={icon ?? ICONS[tracker ?? 'feed']} size={Math.round(size * 0.58)} color={tint} />
     </View>
   );
 }

@@ -19,6 +19,7 @@ import { usePermissions } from '@/features/household/use-permissions';
 import { isForgotten, type Timer } from '@/features/logging/timers';
 import { useRunningTimers } from '@/features/logging/use-running-timers';
 import { durationLabel, entryDetail } from '@/features/timeline/describe';
+import { openLogMenu } from '@/features/logging/log-menu';
 import { useFormat } from '@/features/settings/preferences';
 import { mealCardDue, QUICK_LOGS, quickLogs, transitionDue } from '@/features/today/layout';
 import { MealCard, ToddlerCard } from '@/features/today/layout-cards';
@@ -109,6 +110,7 @@ export default function TodayScreen() {
                 const a11y = log === 'pump' ? 'Log a pump session' : log === 'routine' ? `Open ${child.name}'s routine` : `Log ${label.toLowerCase()} for ${child.name}`;
                 return <QuickLogButton key={log} label={label} tracker={tracker} a11y={a11y} onPress={() => router.push(href as Href)} />;
               })}
+              <QuickLogButton label="More" icon="dotsThree" color="textSecondary" a11y="Log something else" onPress={openLogMenu} />
             </View>
           </View>
         )}

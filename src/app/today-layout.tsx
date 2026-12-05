@@ -85,7 +85,7 @@ export default function TodayLayoutScreen() {
         })}
       </View>
       <ThemedText type="footnote" themeColor="textSecondary">
-        Up to {MAX_BUTTONS} buttons. Everything else is in Trackers and the Timeline&apos;s + menu.
+        Up to {MAX_BUTTONS} buttons, plus More, which opens every log. Everything is also in Trackers.
       </ThemedText>
       {own && <Button label="Use the age-based buttons" variant="secondary" onPress={() => setChildLayout(child.id, (l) => ({ ...l, buttons: undefined }))} />}
     </ScrollView>

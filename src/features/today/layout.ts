@@ -18,7 +18,8 @@ export const QUICK_LOGS: Record<QuickLog, { label: string; tracker: Tracker; hre
   routine: { label: 'Routine', tracker: 'routine', href: '/routine' },
 };
 export const ALL_QUICK_LOGS = Object.keys(QUICK_LOGS) as QuickLog[];
-export const MAX_BUTTONS = 4; // a 2 x 2 grid, so each button keeps its place for muscle memory
+// Two rows of four (reference board): seven buttons and a fixed More, so each keeps its place for muscle memory.
+export const MAX_BUTTONS = 7;
 
 /** Per child and per device (like other preferences). Absent fields mean "not decided yet". */
 export interface ChildLayout {
@@ -34,11 +35,18 @@ const DAY = 86_400_000;
 export const SNOOZE_MS = 14 * DAY; // P6
 export const MAX_SNOOZES = 3; // shown once, then at most 2 more times
 
-/** The age-based buttons (UX step 3 table), before any choice of the parent's own. */
-export function defaultButtons(child: Pick<Child, 'birthDate' | 'feedingType'>, layout: ChildLayout, today: string): QuickLog[] {
+/** The first row by age (UX step 3 table), before any choice of the parent's own. */
+function firstRow(child: Pick<Child, 'birthDate' | 'feedingType'>, layout: ChildLayout, today: string): QuickLog[] {
   if (layout.toddler) return ['meal', 'diaper', 'sleep', 'potty'];
   if (layout.meal && monthsOld(child.birthDate, today) >= 6) return ['feed', 'diaper', 'sleep', 'meal'];
   return child.feedingType === 'bottle' ? ['feed', 'diaper', 'sleep', 'growth'] : ['feed', 'diaper', 'sleep', 'pump'];
+}
+
+/** The age-based buttons: the first row, then the second row filled in this order (the board's Meal, Potty, Growth). */
+export function defaultButtons(child: Pick<Child, 'birthDate' | 'feedingType'>, layout: ChildLayout, today: string): QuickLog[] {
+  const first = firstRow(child, layout, today);
+  const fill: QuickLog[] = layout.toddler ? ['routine', 'growth', 'feed', 'pump'] : ['pump', 'meal', 'potty', 'growth', 'routine'];
+  return [...first, ...fill.filter((l) => !first.includes(l))].slice(0, MAX_BUTTONS);
 }
 
 export const quickLogs = (child: Pick<Child, 'birthDate' | 'feedingType'>, layout: ChildLayout, today: string) =>
@@ -65,7 +73,7 @@ export const mealCardDue = (child: Pick<Child, 'birthDate'>, layout: ChildLayout
   return layout.meal === undefined && !layout.toddler && !layout.buttons?.length && months >= 6 && months < 12;
 };
 
-/** Toggles a button on or off, keeping the order and at most 4; never empties the grid. */
+/** Toggles a button on or off, keeping the order and at most MAX_BUTTONS; never empties the grid. */
 export function toggleButton(current: QuickLog[], log: QuickLog): QuickLog[] {
   if (current.includes(log)) return current.length > 1 ? current.filter((l) => l !== log) : current;
   return current.length < MAX_BUTTONS ? [...current, log] : current;

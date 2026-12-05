@@ -1,7 +1,7 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
-import { ActionSheetIOS, Alert, Platform, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -18,6 +18,7 @@ import { initials, useMembers } from '@/features/household/household';
 import { dayBounds, FILTERS, groupByDay } from '@/features/timeline/group';
 import { TimelineRow } from '@/features/timeline/timeline-row';
 import { useDeleteEntry } from '@/features/timeline/use-delete-entry';
+import { openLogMenu } from '@/features/logging/log-menu';
 import { usePermissions } from '@/features/household/use-permissions';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
@@ -25,32 +26,6 @@ import { toDateKey } from '@/lib/time';
 import { syncNow } from '@/sync/engine';
 
 const PAGE = 200;
-
-// The "+" menu: every log sheet, in the order of the Trackers screen.
-const SHEETS = [
-  { label: 'Feed', href: '/log/feed' },
-  { label: 'Diaper', href: '/log/diaper' },
-  { label: 'Sleep', href: '/log/sleep' },
-  { label: 'Pump', href: '/log/pump' },
-  { label: 'Growth', href: '/log/growth' },
-  { label: 'Vaccination', href: '/log/vaccination' },
-  { label: 'Milestone', href: '/log/milestone' },
-  { label: 'Meal', href: '/log/meal' },
-  { label: 'Potty', href: '/log/potty' },
-] as const;
-
-function openLogMenu() {
-  const go = (i: number) => SHEETS[i] && router.push(SHEETS[i].href);
-  if (Platform.OS === 'ios') {
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: 'Log', options: [...SHEETS.map((s) => s.label), 'Cancel'], cancelButtonIndex: SHEETS.length },
-      go,
-    );
-  } else {
-    // shortcut: Android alerts show 3 buttons at most; use a menu component for the Android release (item 30).
-    Alert.alert('Log', undefined, [...SHEETS.map((s, i) => ({ text: s.label, onPress: () => go(i) })), { text: 'Cancel', style: 'cancel' as const }]);
-  }
-}
 
 function HeaderButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
