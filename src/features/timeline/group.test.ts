@@ -33,8 +33,8 @@ test('an overnight sleep shows once but its time splits across both days (AC-7)'
   const sleep = entry({ type: 'sleep', startedAt: at(27, 21), endedAt: at(28, 6), details: { label: 'night' } });
   const sections = groupByDay([wet(at(28, 7)), sleep], now);
   const day = (key: string) => sections.find((s) => s.key === key)!;
-  expect(day('2026-11-28')).toMatchObject({ totals: '1 diaper · 6h 00m sleep', data: [expect.objectContaining({ type: 'diaper' })] });
-  expect(day('2026-11-27')).toMatchObject({ totals: '3h 00m sleep', data: [sleep] });
+  expect(day('2026-11-28')).toMatchObject({ totals: '1 diaper · 6h 00m sleep (since midnight)', data: [expect.objectContaining({ type: 'diaper' })] });
+  expect(day('2026-11-27')).toMatchObject({ totals: '3h 00m sleep (to midnight)', data: [sleep] });
 });
 
 test('a running sleep from last night sits under Today, where it is happening', () => {
@@ -42,6 +42,7 @@ test('a running sleep from last night sits under Today, where it is happening', 
   const sections = groupByDay([asleep], now);
   expect(sections.find((s) => s.key === '2026-11-29')!.data).toEqual([asleep]);
   expect(sections.find((s) => s.key === '2026-11-28')).toBeUndefined();
+  expect(sections[0].totals).toBe('9h 00m sleep (since midnight)');
 });
 
 test('day totals count only what was loaded, so a filter changes them too', () => {

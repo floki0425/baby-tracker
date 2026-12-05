@@ -83,10 +83,16 @@ export function dayCounts(entries: Entry[], key: string, now: EpochMs): DayCount
   return c;
 }
 
-/** "8 feeds · 6 diapers · 13h 20m sleep". */
+/**
+ * "8 feeds · 6 diapers · 13h 20m sleep". When the sleep total holds part of a sleep that crosses
+ * midnight, it says which part, since that sleep's row shows its whole length on one day only.
+ */
 export function dayTotals(entries: Entry[], key: string, now: EpochMs): string {
   const c = dayCounts(entries, key, now);
-  return [count(c.feeds, 'feed'), count(c.diapers, 'diaper'), count(c.pumps, 'pump'), c.sleepMs ? `${durationLabel(c.sleepMs)} sleep` : null]
+  const [start, end] = dayBounds(key);
+  const sleeps = entries.filter((e) => e.type === 'sleep' && e.startedAt < end && (e.endedAt ?? now) > start);
+  const split = sleeps.some((e) => e.startedAt < start) ? ' (since midnight)' : sleeps.some((e) => (e.endedAt ?? now) > end) ? ' (to midnight)' : '';
+  return [count(c.feeds, 'feed'), count(c.diapers, 'diaper'), count(c.pumps, 'pump'), c.sleepMs ? `${durationLabel(c.sleepMs)} sleep${split}` : null]
     .filter(Boolean)
     .join(' · ');
 }
