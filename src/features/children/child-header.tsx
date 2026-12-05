@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Icon } from '@/components/ui/icon';
-import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
+import { Radius, Size, Spacing } from '@/constants/theme';
+import { ChildAvatar } from '@/features/children/child-avatar';
 import { useChildren, useSelectedChild } from '@/features/children/use-children';
 import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
@@ -24,14 +25,9 @@ export function ChildHeader({ compact = false }: { compact?: boolean }) {
   const age = ageLabel(child.birthDate, toDateKey(new Date(now)), child.dueDate);
   const many = children.length > 1;
   if (!compact) {
-    const colour = theme[child.colour as ThemeColor] ?? theme.primary;
     const card = (
       <>
-        <View style={[styles.avatar, { backgroundColor: `${colour}24` }]}>
-          <ThemedText type="title3" style={{ color: colour }}>
-            {child.name.trim().charAt(0).toUpperCase()}
-          </ThemedText>
-        </View>
+        <ChildAvatar child={child} size={48} />
         <View style={styles.cardText}>
           <ThemedText type="headline" numberOfLines={1}>
             {child.name}
@@ -84,6 +80,5 @@ const styles = StyleSheet.create({
   name: { flexDirection: 'row', alignItems: 'center', gap: Spacing[4] },
   shrink: { flexShrink: 1 },
   card: { flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12], borderRadius: Radius.lg, borderWidth: 1 },
-  avatar: { width: 48, height: 48, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
   cardText: { flex: 1, gap: Spacing[4] / 2 },
 });

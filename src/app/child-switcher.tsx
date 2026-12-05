@@ -5,8 +5,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
+import { Radius, Size, Spacing } from '@/constants/theme';
 import { MAX_CHILDREN } from '@/db/repositories/children';
+import { ChildAvatar } from '@/features/children/child-avatar';
 import { selectChild, useChildren, useSelectedChild } from '@/features/children/use-children';
 import { usePermissions } from '@/features/household/use-permissions';
 import { useTheme } from '@/hooks/use-theme';
@@ -41,11 +42,7 @@ export default function ChildSwitcher() {
                 router.back();
               }}
               style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.selected }]}>
-              <View style={[styles.avatar, { backgroundColor: theme[child.colour as ThemeColor] ?? theme.primary }]}>
-                <ThemedText type="headline" themeColor="textOnPrimary">
-                  {child.name.charAt(0).toUpperCase()}
-                </ThemedText>
-              </View>
+              <ChildAvatar child={child} size={40} solid />
               <View style={styles.text}>
                 <ThemedText type="headline">{child.name}</ThemedText>
                 <ThemedText type="subhead" themeColor="textSecondary">
@@ -66,6 +63,5 @@ const styles = StyleSheet.create({
   content: { padding: Spacing[20], gap: Spacing[16] },
   list: { borderRadius: Radius.lg, overflow: 'hidden' },
   row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12] },
-  avatar: { width: 40, height: 40, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
 });

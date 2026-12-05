@@ -1,15 +1,18 @@
+import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { DateField } from '@/components/ui/date-field';
+import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
 import { CHILD_COLOURS, childError, childNote, type ChildInput } from '@/db/repositories/children';
 import { FEEDING_TYPES } from '@/features/children/selection';
+import { deletePhoto, photoUri, pickPhoto } from '@/features/records/photo';
 import { useTheme } from '@/hooks/use-theme';
 import { toDateKey } from '@/lib/time';
 
@@ -17,11 +20,14 @@ type Props = {
   title: string;
   submitLabel: string;
   initial?: ChildInput;
+  /** The photo already on this phone (a stored name), when editing. */
+  initialPhoto?: string | null;
   /** Shown only when editing; a new child gets the next free colour. */
   showColour?: boolean;
   /** Offers "Twins? Add another baby" (OB-5); the twin shares the birth and due dates. */
   allowTwin?: boolean;
-  onSubmit: (input: ChildInput, twinName: string | null) => Promise<void>;
+  /** `photo` is the stored name of the chosen photo, or null for none; the caller attaches it to the child. */
+  onSubmit: (input: ChildInput, twinName: string | null, photo: string | null) => Promise<void>;
   onCancel?: () => void;
   /** Extra actions under the main button, such as the first run's invite-code link. */
   footer?: ReactNode;
@@ -38,7 +44,7 @@ const COLOUR_NAMES: Record<(typeof CHILD_COLOURS)[number], string> = {
 };
 
 /** Name, date of birth and an optional due date, as in the UX plan's Add child screen. */
-export function ChildForm({ title, submitLabel, initial, showColour = false, allowTwin = false, onSubmit, onCancel, footer }: Props) {
+export function ChildForm({ title, submitLabel, initial, initialPhoto = null, showColour = false, allowTwin = false, onSubmit, onCancel, footer }: Props) {
   const theme = useTheme();
   const today = toDateKey(new Date());
   const [name, setName] = useState(initial?.name ?? '');
@@ -49,6 +55,18 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, all
   const [twin, setTwin] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [photo, setPhoto] = useState(initialPhoto);
+
+  async function choosePhoto() {
+    try {
+      const picked = await pickPhoto();
+      if (!picked) return;
+      if (photo && photo !== initialPhoto) deletePhoto(photo); // a photo picked here and replaced before saving
+      setPhoto(picked);
+    } catch {
+      Alert.alert("Couldn't add the photo", 'Please try again.');
+    }
+  }
 
   const note = childNote(birthDate, today);
 
@@ -58,7 +76,7 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, all
     if (problem) return;
     setSaving(true);
     try {
-      await onSubmit({ name, birthDate, dueDate, colour, feedingType }, twin);
+      await onSubmit({ name, birthDate, dueDate, colour, feedingType }, twin, photo);
     } catch {
       setError("Couldn't save. Please try again.");
       setSaving(false);
@@ -74,6 +92,25 @@ export function ChildForm({ title, submitLabel, initial, showColour = false, all
               {title}
             </ThemedText>
             {onCancel && <Button label="Cancel" variant="text" onPress={onCancel} />}
+          </View>
+
+          {/* shortcut: a photo picked on a form that is then cancelled stays on the phone, as in the milestone form. */}
+          <View style={styles.photoRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={photo ? 'Change photo' : 'Add a photo'}
+              onPress={choosePhoto}
+              style={({ pressed }) => [styles.photo, { backgroundColor: theme.selected }, pressed && { opacity: 0.7 }]}>
+              {photo ? (
+                <Image source={{ uri: photoUri(photo) }} style={styles.photoImage} contentFit="cover" accessibilityIgnoresInvertColors />
+              ) : (
+                <Icon name="camera" size={36} color="textSecondary" />
+              )}
+            </Pressable>
+            <View style={styles.photoButtons}>
+              <Button label={photo ? 'Change photo' : 'Add a photo'} variant="text" onPress={choosePhoto} />
+              {photo && <Button label="Remove photo" variant="text" onPress={() => setPhoto(null)} />}
+            </View>
           </View>
 
           <TextField
@@ -168,6 +205,10 @@ const styles = StyleSheet.create({
   content: { padding: Spacing[16], gap: Spacing[20] },
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing[8] },
   title: { flex: 1, minWidth: '60%' },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[16] },
+  photo: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  photoImage: { width: 96, height: 96 },
+  photoButtons: { flex: 1, alignItems: 'flex-start' },
   group: { borderRadius: Radius.lg, paddingHorizontal: Spacing[16], paddingVertical: Spacing[4] },
   feeding: { gap: Spacing[8] },
   colours: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },

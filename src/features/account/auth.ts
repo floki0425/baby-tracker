@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 
 import { ensureHousehold } from '@/db/repositories/children';
 import { cleanCode } from '@/features/account/email';
+import { forgetChildPhotos } from '@/features/children/child-photos';
 import { deleteAllPhotos } from '@/features/records/photo';
 import { supabase } from '@/lib/supabase';
 import { countUnsynced, setState, stopSync, syncNow, wipeLocal } from '@/sync/engine';
@@ -98,6 +99,7 @@ export async function deleteAccount(db: SQLiteDatabase) {
   stopSync();
   await wipeLocal(db);
   deleteAllPhotos();
+  forgetChildPhotos();
 }
 
 export const accountsAvailable = supabase !== null;

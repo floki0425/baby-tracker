@@ -4,9 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { Radius, Size, Spacing, type ThemeColor } from '@/constants/theme';
+import { Radius, Size, Spacing } from '@/constants/theme';
 import { MAX_CHILDREN } from '@/db/repositories/children';
 import { useSession } from '@/features/account/auth';
+import { ChildAvatar } from '@/features/children/child-avatar';
 import { useChildren } from '@/features/children/use-children';
 import { Caregivers } from '@/features/household/caregivers';
 import { usePermissions } from '@/features/household/use-permissions';
@@ -39,11 +40,7 @@ export default function FamilyScreen() {
                 disabled={!fullAccess}
                 onPress={() => router.push({ pathname: '/child/[id]', params: { id: child.id } })}
                 style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.selected }]}>
-                <View style={[styles.avatar, { backgroundColor: `${theme[child.colour as ThemeColor] ?? theme.primary}24` }]}>
-                  <ThemedText type="headline" style={{ color: theme[child.colour as ThemeColor] ?? theme.primary }}>
-                    {child.name.charAt(0).toUpperCase()}
-                  </ThemedText>
-                </View>
+                <ChildAvatar child={child} size={44} />
                 <View style={styles.rowText}>
                   <ThemedText type="headline">{child.name}</ThemedText>
                   <ThemedText type="subhead" themeColor="textSecondary">
@@ -104,6 +101,5 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[12] },
   list: { borderRadius: Radius.lg, borderWidth: 1, overflow: 'hidden' },
   row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12] },
-  avatar: { width: 40, height: 40, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1 },
 });
