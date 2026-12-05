@@ -36,9 +36,10 @@ function dayTitle(key: string, now: EpochMs): string {
   const today = toDateKey(new Date(now));
   const n = fromDateKey(today);
   const yesterday = toDateKey(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1, 12));
-  if (key === today) return 'Today';
-  if (key === yesterday) return 'Yesterday';
-  return fromDateKey(key).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  const date = fromDateKey(key).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+  if (key === today) return `Today · ${date}`;
+  if (key === yesterday) return `Yesterday · ${date}`;
+  return date;
 }
 
 const count = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? '' : 's'}` : null);

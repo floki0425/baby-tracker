@@ -18,7 +18,7 @@ const wet = (t: number) => entry({ type: 'diaper', startedAt: t, endedAt: t, det
 
 test('entries group by local day, newest first, with Today and Yesterday named', () => {
   const sections = groupByDay([wet(at(29, 8)), wet(at(28, 23)), wet(at(24, 10))], now);
-  expect(sections.map((s) => [s.key, s.title === 'Today' || s.title === 'Yesterday' ? s.title : 'date', s.data.length])).toEqual([
+  expect(sections.map((s) => [s.key, s.title.split(' · ')[0].replace(/^(?!Today|Yesterday).*/, 'date'), s.data.length])).toEqual([
     ['2026-11-29', 'Today', 1],
     ['2026-11-28', 'Yesterday', 1],
     ['2026-11-24', 'date', 1],
@@ -26,7 +26,7 @@ test('entries group by local day, newest first, with Today and Yesterday named',
 });
 
 test('Today is shown even with nothing logged', () => {
-  expect(groupByDay([wet(at(27, 8))], now).map((s) => s.title)[0]).toBe('Today');
+  expect(groupByDay([wet(at(27, 8))], now).map((s) => s.title)[0]).toMatch(/^Today · /);
 });
 
 test('an overnight sleep shows once but its time splits across both days (AC-7)', () => {

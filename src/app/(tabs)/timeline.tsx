@@ -101,16 +101,14 @@ export default function TimelineScreen() {
         }
         ListHeaderComponent={
           <View style={styles.header}>
+            <ChildHeader compact />
             <View style={styles.topRow}>
-              <View style={styles.grow}>
-                <ChildHeader compact />
-              </View>
+              <ThemedText type="titleLarge" accessibilityRole="header" style={styles.grow}>
+                Timeline
+              </ThemedText>
               <HeaderButton icon="calendar" label="Jump to a date" onPress={() => setPicking((p) => !p)} />
               {canLog && <HeaderButton icon="plus" label="Log something" onPress={openLogMenu} />}
             </View>
-            <ThemedText type="titleLarge" accessibilityRole="header">
-              Timeline
-            </ThemedText>
             {picking && (
               <DateField
                 label="Show up to"
@@ -167,7 +165,15 @@ export default function TimelineScreen() {
             </ThemedText>
           ) : null
         }
-        renderItem={({ item }) => <TimelineRow entry={item} onDelete={canEdit(item) ? onDelete : undefined} by={by(item.createdBy)} />}
+        renderItem={({ item, index, section }) => (
+          <TimelineRow
+            entry={item}
+            onDelete={canEdit(item) ? onDelete : undefined}
+            by={by(item.createdBy)}
+            rail={{ first: index === 0, last: index === section.data.length - 1 }}
+            now={now}
+          />
+        )}
         onEndReachedThreshold={0.5}
         onEndReached={() => {
           if (entries && entries.length >= limit) setLimit((l) => l + PAGE);
