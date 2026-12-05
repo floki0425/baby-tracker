@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import { MAX_CHILDREN } from '@/db/repositories/children';
@@ -27,7 +26,7 @@ export default function FamilyScreen() {
   const now = useNow();
   // A status, as on the board ("Last synced 2 min ago"), rather than a pitch; Account explains the rest.
   const backup = !session
-    ? { title: 'Not backed up', detail: 'Logs are only on this phone. Sign in to back up and share.' }
+    ? { title: 'On this phone only', detail: 'Sign in to back up and share with family.' }
     : sync.state === 'error'
       ? { title: "Couldn't back up just now", detail: 'BabyTrack will try again.' }
       : sync.state === 'syncing'
@@ -66,10 +65,22 @@ export default function FamilyScreen() {
               </Pressable>
             );
           })}
+          {/* A row in the list, not a full-width button: adding a child happens once or twice ever. */}
+          {fullAccess && children.length < MAX_CHILDREN && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add child"
+              onPress={() => router.push('/add-child')}
+              style={({ pressed }) => [styles.row, styles.divider, { borderTopColor: theme.border }, pressed && { backgroundColor: theme.selected }]}>
+              <View style={[styles.addIcon, { backgroundColor: theme.selected }]}>
+                <Icon name="plus" size={20} color="link" />
+              </View>
+              <ThemedText type="headline" themeColor="link" style={styles.rowText}>
+                Add child
+              </ThemedText>
+            </Pressable>
+          )}
         </View>
-        {fullAccess && children.length < MAX_CHILDREN && (
-          <Button label="Add child" variant="secondary" onPress={() => router.push('/add-child')} />
-        )}
 
         <ThemedText type="headline">Caregivers</ThemedText>
         <Caregivers />
@@ -80,13 +91,16 @@ export default function FamilyScreen() {
           accessibilityLabel={`${backup.title}. ${backup.detail}. Open account`}
           onPress={() => router.push('/account')}
           style={({ pressed }) => [styles.list, styles.row, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
+          <View style={[styles.addIcon, { backgroundColor: theme.selected }]}>
+            <Icon name={session && sync.state === 'ok' ? 'cloudCheck' : 'cloud'} size={22} color={session && sync.state === 'ok' ? 'diaper' : 'textSecondary'} />
+          </View>
           <View style={styles.rowText}>
             <ThemedText type="headline">{backup.title}</ThemedText>
             <ThemedText type="subhead" themeColor="textSecondary">
               {backup.detail}
             </ThemedText>
           </View>
-          {session && sync.state === 'ok' ? <Icon name="check" size={20} color="diaper" /> : <Icon name="caretRight" size={16} color="textSecondary" />}
+          <Icon name="caretRight" size={16} color="textSecondary" />
         </Pressable>
 
         <ThemedText type="headline">Settings</ThemedText>
@@ -115,4 +129,6 @@ const styles = StyleSheet.create({
   list: { borderRadius: Radius.lg, borderWidth: 1, overflow: 'hidden' },
   row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12] },
   rowText: { flex: 1 },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth },
+  addIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

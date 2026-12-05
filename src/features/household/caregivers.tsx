@@ -163,7 +163,21 @@ export function Caregivers() {
         ))}
 
       {session && me && me.role !== 'owner' && <Button label="Leave family" variant="text" disabled={busy} onPress={leave} />}
-      {members.length < 2 && <Button label="I have an invite code" variant="text" onPress={() => router.push('/join')} />}
+      {members.length < 2 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="I have an invite code"
+          onPress={() => router.push('/join')}
+          style={({ pressed }) => [styles.person, styles.invite, pressed && { opacity: 0.6 }]}>
+          <View style={[styles.initials, { backgroundColor: theme.selected }]}>
+            <Icon name="users" size={18} color="link" />
+          </View>
+          <ThemedText type="headline" themeColor="link" style={styles.grow}>
+            I have an invite code
+          </ThemedText>
+          <Icon name="caretRight" size={16} color="textSecondary" />
+        </Pressable>
+      )}
     </View>
   );
 }
