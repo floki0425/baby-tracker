@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,7 +8,9 @@ import { ThemedText } from '@/components/themed-text';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { TrackerBadge, type Tracker } from '@/components/ui/tracker-badge';
 import { Radius, Size, Spacing } from '@/constants/theme';
+import { lastEntry } from '@/db/repositories/entries';
 import { listStoredStash } from '@/db/repositories/stash';
+import type { Entry, EntryType } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
 import { ChildHeader } from '@/features/children/child-header';
 import { useSelectedChild } from '@/features/children/use-children';
@@ -14,10 +18,33 @@ import { stashTotals } from '@/features/logging/stash';
 import { useFormat } from '@/features/settings/preferences';
 import { useLayouts } from '@/features/today/layout-store';
 import { useTheme } from '@/hooks/use-theme';
-import { monthsOld, toDateKey } from '@/lib/time';
+import { useNow } from '@/hooks/use-now';
+import { agoLabel, monthsOld, toDateKey } from '@/lib/time';
+import { durationLabel, entryDetail } from '@/features/timeline/describe';
+import type { Format } from '@/lib/units';
 
 // Meals and potty have no history screen of their own: the Timeline, filtered, is their history.
 const openHistory = (filter: string) => router.navigate({ pathname: '/timeline', params: { filter, at: String(Date.now()) } });
+
+const FEEDS: EntryType[] = ['breastfeed', 'bottle'];
+const SLEEPS: EntryType[] = ['sleep'];
+const DIAPERS: EntryType[] = ['diaper'];
+const PUMPS: EntryType[] = ['pump'];
+
+/** The latest entry of these types for the child, kept live. */
+function useLast(childId: string | undefined, types: EntryType[]) {
+  return useLiveQuery(
+    'entries',
+    useCallback((db: SQLiteDatabase) => (childId ? lastEntry(db, childId, types) : Promise.resolve(null)), [childId, types]),
+  );
+}
+
+/** A row's live status ("2h ago · Bottle · 60 mL", "Asleep · 1h 32m"), or its description until something is logged. */
+function status(entry: Entry | null | undefined, now: number, fmt: Format, fallback: string): string {
+  if (!entry) return fallback;
+  if (entry.type === 'sleep') return entry.endedAt === null ? `Asleep · ${durationLabel(now - entry.startedAt)}` : `Awake ${durationLabel(now - entry.endedAt)}`;
+  return `${agoLabel(entry.startedAt, now)} · ${entry.type === 'bottle' ? 'Bottle · ' : ''}${entryDetail(entry, fmt)}`;
+}
 
 export default function TrackersScreen() {
   const theme = useTheme();
@@ -26,6 +53,11 @@ export default function TrackersScreen() {
   const fmt = useFormat();
   const child = useSelectedChild();
   const layouts = useLayouts();
+  const now = useNow();
+  const lastFeed = useLast(child?.id, FEEDS);
+  const lastSleep = useLast(child?.id, SLEEPS);
+  const lastDiaper = useLast(child?.id, DIAPERS);
+  const lastPump = useLast(child?.id, PUMPS);
   const toddlerFirst = !!child && (!!layouts[child.id]?.toddler || monthsOld(child.birthDate, toDateKey(new Date())) >= 6);
 
   const toddlerRows = (
@@ -53,10 +85,10 @@ export default function TrackersScreen() {
           Trackers
         </ThemedText>
         {/* The four newborn trackers come first, in the reference board's order; their history is the filtered Timeline. */}
-        <TrackerRow title="Feeding" detail="Breastfeeding and bottles" tracker="feed" onPress={() => openHistory('Feeds')} />
-        <TrackerRow title="Sleep" detail="Naps and night sleep" tracker="sleep" onPress={() => openHistory('Sleep')} />
-        <TrackerRow title="Diaper" detail="Wet, dirty and both" tracker="diaper" onPress={() => openHistory('Diapers')} />
-        <TrackerRow title="Pumping" detail="Sessions and amounts" tracker="pump" onPress={() => openHistory('Pump')} />
+        <TrackerRow title="Feeding" detail={status(lastFeed, now, fmt, 'Breastfeeding and bottles')} tracker="feed" onPress={() => openHistory('Feeds')} />
+        <TrackerRow title="Sleep" detail={status(lastSleep, now, fmt, 'Naps and night sleep')} tracker="sleep" onPress={() => openHistory('Sleep')} />
+        <TrackerRow title="Diaper" detail={status(lastDiaper, now, fmt, 'Wet, dirty and both')} tracker="diaper" onPress={() => openHistory('Diapers')} />
+        <TrackerRow title="Pumping" detail={status(lastPump, now, fmt, 'Sessions and amounts')} tracker="pump" onPress={() => openHistory('Pump')} />
         <TrackerRow
           title="Milk stash"
           detail={`Fridge ${fmt.volume(totals.fridge)} · Freezer ${fmt.volume(totals.freezer)}`}
