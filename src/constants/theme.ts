@@ -16,9 +16,10 @@ export const Palette = {
   mutedBrown: '#94563B',
 } as const;
 
-/** The tab bar keeps its Phase 1 colours: it is frozen while the screens follow the reference board. */
+/** The tab bar: Phase 1 surfaces, with the screens' action colour for the selected tab. */
 export const Nav = {
-  light: { bar: Palette.warmWhite, indicator: Palette.peach, tint: Palette.primary, icon: Palette.mutedBrown, label: Palette.mutedBrown, labelSelected: '#B5340F' },
+  // The selected label is a step darker than primary: it sits on the peach indicator and needs 4.5:1 there.
+  light: { bar: Palette.warmWhite, indicator: Palette.peach, tint: '#B8490A', icon: Palette.mutedBrown, label: Palette.mutedBrown, labelSelected: '#A33F07' },
   dark: { bar: '#2A1E19', indicator: '#3A2A22', tint: '#FF7A4D', icon: '#D2AE98', label: '#D2AE98', labelSelected: '#FF8E66' },
 } as const;
 
@@ -34,8 +35,8 @@ export const Colors = {
     textSecondary: '#8A5A44',
     textOnPrimary: Palette.white,
     link: '#B04508',
-    primary: '#CD530A',
-    primaryPressed: '#B04508',
+    primary: '#B8490A', // white text on it is 5.3:1 (AA); #CD530A was 4.3:1
+    primaryPressed: '#9A3B06',
     accent: Palette.accent,
     border: '#F0DFCC',
     borderStrong: Palette.mutedBrown,

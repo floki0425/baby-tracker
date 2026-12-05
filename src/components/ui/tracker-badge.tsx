@@ -6,12 +6,12 @@ import { useTheme } from '@/hooks/use-theme';
 
 export type Tracker = 'feed' | 'diaper' | 'sleep' | 'pump' | 'growth' | 'health' | 'milestone' | 'meal' | 'potty' | 'routine';
 
-// Phase 3 icon choices. Phosphor has no bottle or diaper icon yet: the drop and baby face stand in (H1).
+// Phase 3 icon choices; bottle, diaper and pump are drawn for the app (icon.tsx).
 const ICONS: Record<Tracker, IconName> = {
-  feed: 'drop',
-  diaper: 'baby',
+  feed: 'bottle',
+  diaper: 'diaper',
   sleep: 'moonStars',
-  pump: 'dropHalfBottom',
+  pump: 'pump',
   growth: 'ruler',
   health: 'syringe',
   milestone: 'star',
