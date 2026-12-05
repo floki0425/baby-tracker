@@ -30,6 +30,7 @@ export const Colors = {
     canvas: '#FBF4EB',
     card: Palette.white,
     selected: '#F9E3C9',
+    activity: '#F9E3C9', // a running timer's card
     sheet: '#FFFBF6',
     text: '#3A1E14',
     textSecondary: '#8A5A44',
@@ -56,6 +57,7 @@ export const Colors = {
     canvas: '#1C1411',
     card: '#2A1E19',
     selected: '#3A2A22',
+    activity: '#553524', // lifted well clear of the cards (#2A1E19): the timer is what a parent looks for at night
     sheet: '#3A2A22',
     text: '#FBE9D7',
     textSecondary: '#D2AE98',
