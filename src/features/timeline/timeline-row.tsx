@@ -12,6 +12,7 @@ import { useFormat } from '@/features/settings/preferences';
 import { TrackerBadge } from '@/components/ui/tracker-badge';
 import { durationLabel, entryDetail, entryTitle, TRACKER } from '@/features/timeline/describe';
 import { useTheme } from '@/hooks/use-theme';
+import { toDateKey } from '@/lib/time';
 
 const date = (ms: number) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -45,6 +46,11 @@ export function TimelineRow({
   const timed = entry.endedAt !== entry.startedAt;
   const time = showDate ? date(entry.startedAt) : clock(entry.startedAt);
   const until = !showDate && timed && entry.endedAt ? clock(entry.endedAt) : null;
+  // A running entry is listed under Today; say so when it started on an earlier day.
+  const earlier =
+    !showDate && entry.endedAt === null && now && toDateKey(new Date(entry.startedAt)) !== toDateKey(new Date(now))
+      ? new Date(entry.startedAt).toLocaleDateString([], { weekday: 'short' })
+      : null;
   const photo = entry.type === 'milestone' ? entry.details.photoPath : null;
   const title = entryTitle(entry);
   const detail =
@@ -72,7 +78,7 @@ export function TimelineRow({
       )}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${title}, ${detail}, ${time}${until ? ` to ${until}` : ''}${entry.note ? ', has a note' : ''}${photo ? ', has a photo' : ''}${unsynced ? ', not backed up yet' : ''}${by ? `, logged by ${by}` : ''}. Open`}
+        accessibilityLabel={`${title}, ${detail}, ${time}${earlier ? ` ${earlier}` : ''}${until ? ` to ${until}` : ''}${entry.note ? ', has a note' : ''}${photo ? ', has a photo' : ''}${unsynced ? ', not backed up yet' : ''}${by ? `, logged by ${by}` : ''}. Open`}
         accessibilityActions={onDelete ? [{ name: 'delete', label: 'Delete' }] : []}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete?.(entry)}
         onPress={() => router.push({ pathname: '/entry/[id]', params: { id: entry.id } })}
@@ -81,9 +87,9 @@ export function TimelineRow({
           <ThemedText type="subhead" themeColor="textSecondary">
             {time}
           </ThemedText>
-          {until && (
+          {(until || earlier) && (
             <ThemedText type="caption" themeColor="textSecondary">
-              to {until}
+              {until ? `to ${until}` : earlier}
             </ThemedText>
           )}
         </View>

@@ -37,6 +37,13 @@ test('an overnight sleep shows once but its time splits across both days (AC-7)'
   expect(day('2026-11-27')).toMatchObject({ totals: '3h 00m sleep', data: [sleep] });
 });
 
+test('a running sleep from last night sits under Today, where it is happening', () => {
+  const asleep = entry({ type: 'sleep', startedAt: at(28, 21), endedAt: null, details: { label: 'night' } });
+  const sections = groupByDay([asleep], now);
+  expect(sections.find((s) => s.key === '2026-11-29')!.data).toEqual([asleep]);
+  expect(sections.find((s) => s.key === '2026-11-28')).toBeUndefined();
+});
+
 test('day totals count only what was loaded, so a filter changes them too', () => {
   const sections = groupByDay([wet(at(29, 8)), wet(at(29, 7))], now);
   expect(sections[0].totals).toBe('2 diapers');

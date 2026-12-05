@@ -93,13 +93,13 @@ export function dayTotals(entries: Entry[], key: string, now: EpochMs): string {
 
 /**
  * Newest-first entries into day sections. An entry sits on the day it started, so an overnight
- * sleep shows once; Today is always present, even when empty.
+ * sleep shows once; a running one sits under Today, since it is happening now. Today is always present.
  */
 export function groupByDay(entries: Entry[], now: EpochMs): DaySection[] {
   const today = toDateKey(new Date(now));
   const byDay = new Map<string, Entry[]>([[today, []]]);
   for (const entry of entries) {
-    const key = toDateKey(new Date(entry.startedAt));
+    const key = entry.endedAt === null ? today : toDateKey(new Date(entry.startedAt));
     if (!byDay.has(key)) byDay.set(key, []);
     byDay.get(key)!.push(entry);
   }

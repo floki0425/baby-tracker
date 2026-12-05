@@ -161,7 +161,12 @@ export default function TimelineScreen() {
         renderSectionFooter={({ section }) =>
           section.data.length === 0 ? (
             <ThemedText type="subhead" themeColor="textSecondary" style={styles.empty}>
-              {filter === 0 ? 'Nothing logged yet today' : `No ${FILTERS[filter].label.toLowerCase()} logged yet today`}
+              {/* Totals here can only be the morning part of last night's sleep, which is listed under yesterday. */}
+              {section.totals
+                ? "Last night's sleep is under yesterday"
+                : filter === 0
+                  ? 'Nothing logged yet today'
+                  : `No ${FILTERS[filter].label.toLowerCase()} logged yet today`}
             </ThemedText>
           ) : null
         }
