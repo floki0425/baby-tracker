@@ -48,7 +48,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function entryDetail(entry: Entry, fmt: Format): string {
   switch (entry.type) {
     case 'diaper':
-      return capital(entry.details.kind);
+      return entry.details.kind === 'both' ? 'Wet + dirty' : capital(entry.details.kind);
     case 'breastfeed':
       return entry.details.segments
         .reduce<{ side: string; ms: number }[]>((acc, s) => {

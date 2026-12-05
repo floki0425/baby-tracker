@@ -27,8 +27,8 @@ test('the summary has the week per day with an average, growth, vaccines and not
     fmt: METRIC,
   });
   expect(html).toContain('Ava &lt;3: 7-day summary');
-  expect(html).toContain('<td>Today</td><td>1</td><td>140 ml</td>');
-  expect(html).toContain('<td>Average a day</td><td>0.1</td><td>20 ml</td><td>0.1</td><td>0.1</td>');
+  expect(html).toContain('<td>Today</td><td>1</td><td>140 mL</td>');
+  expect(html).toContain('<td>Average a day</td><td>0.1</td><td>20 mL</td><td>0.1</td><td>0.1</td>');
   expect(html).toContain('<td>4.20 kg</td><td>54 cm</td><td>–</td><td>Clinic</td>');
   expect(html).toContain('Vaccinations logged</h2>\n<p class="muted">None logged.</p>');
   expect(html).toContain('Spat up &lt;a lot&gt;');

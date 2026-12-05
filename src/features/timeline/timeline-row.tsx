@@ -70,7 +70,7 @@ export function TimelineRow({
             swipeable.close();
             onDelete?.(entry);
           }}
-          style={[styles.delete, { backgroundColor: theme.primary }]}>
+          style={[styles.delete, { backgroundColor: theme.danger }]}>
           <ThemedText type="headline" themeColor="textOnPrimary">
             Delete
           </ThemedText>

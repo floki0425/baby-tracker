@@ -38,6 +38,7 @@ export const Colors = {
     link: '#B04508',
     primary: '#B8490A', // white text on it is 5.3:1 (AA); #CD530A was 4.3:1
     primaryPressed: '#9A3B06',
+    danger: '#B3261E', // Delete: a red apart from the action orange; white on it is 6.5:1
     accent: Palette.accent,
     border: '#F0DFCC',
     borderStrong: Palette.mutedBrown,
@@ -65,6 +66,7 @@ export const Colors = {
     link: '#FF8E66',
     primary: '#FF7A4D',
     primaryPressed: '#FF8E66',
+    danger: '#FF8A80', // with textOnPrimary (dark) on it: 7.8:1
     accent: '#FFA53A',
     border: '#4A372D',
     borderStrong: '#D2AE98',

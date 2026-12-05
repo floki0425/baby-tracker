@@ -2,7 +2,7 @@ import { gToLbOz, inToMm, lbOzToG, lengthLabel, mmToIn, ozToMl, volumeLabel, wei
 
 test('90 ml shows as 3.0 oz (architecture test plan)', () => {
   expect(volumeLabel(90, 'oz')).toBe('3.0 oz');
-  expect(volumeLabel(90, 'ml')).toBe('90 ml');
+  expect(volumeLabel(90, 'ml')).toBe('90 mL');
   expect(ozToMl(4)).toBe(118);
 });
 

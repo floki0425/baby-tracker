@@ -35,7 +35,7 @@ test('every log becomes one row, with units and who logged it (AC-15)', () => {
   expect(csv.startsWith('﻿Child,Type,Started,Ended,Time zone,Duration (min),Details,Note,Logged by\r\n')).toBe(true);
   expect(csv.split('\r\n')).toEqual([
     '﻿Child,Type,Started,Ended,Time zone,Duration (min),Details,Note,Logged by',
-    'Zoë,Bottle,2026-11-30 14:05,,UTC,,90 ml,,Maya',
+    'Zoë,Bottle,2026-11-30 14:05,,UTC,,90 mL,,Maya',
     'Zoë,Sleep,2026-11-30 14:05,2026-11-30 15:40,UTC,95,1h 35m,"Café nap, finally",',
     'Zoë,Sleep,2026-11-30 14:05,In progress,UTC,,Asleep,,',
     '',

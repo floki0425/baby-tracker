@@ -18,7 +18,7 @@ export function QuickLogButton({ label, tracker, icon, color, onPress, a11y }: {
       onPress={onPress}
       style={({ pressed }) => [styles.button, large && styles.large, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
       <TrackerBadge tracker={tracker} icon={icon} color={color} size={44} round />
-      <ThemedText type="footnote" numberOfLines={1} style={styles.label}>
+      <ThemedText type="quickLog" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
         {label}
       </ThemedText>
     </Pressable>
@@ -40,5 +40,4 @@ const styles = StyleSheet.create({
     gap: Spacing[8],
   },
   large: { flexBasis: '47%' },
-  label: { fontWeight: '600' },
 });

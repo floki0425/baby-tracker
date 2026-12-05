@@ -22,8 +22,8 @@ export const ozToMl = (oz: number) => Math.round(oz * ML_PER_OZ);
 
 /** "90" or "3.0": the number alone, for tight spaces such as a chart label. */
 export const volumeNumber = (ml: number, unit: VolumeUnit) => (unit === 'oz' ? mlToOz(ml).toFixed(1) : String(ml));
-/** "90 ml" or "3.0 oz" */
-export const volumeLabel = (ml: number, unit: VolumeUnit) => `${volumeNumber(ml, unit)} ${unit}`;
+/** "90 mL" or "3.0 oz" (SI writes the litre with a capital L, as iOS does). */
+export const volumeLabel = (ml: number, unit: VolumeUnit) => `${volumeNumber(ml, unit)} ${unit === 'ml' ? 'mL' : unit}`;
 
 /** "3.45 kg" or "7 lb 10 oz" (whole ounces, the way baby scales and doctors read it). */
 export function weightLabel(g: number, unit: WeightUnit): string {

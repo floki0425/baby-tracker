@@ -34,7 +34,7 @@ export default function SettingsScreen() {
         Units
       </ThemedText>
       <View style={[styles.card, { backgroundColor: theme.card }]}>
-        {row('Bottles and pumping', 'volume', [{ value: 'ml', label: 'ml' }, { value: 'oz', label: 'oz' }], (v) => v as Preferences['volume'], same)}
+        {row('Bottles and pumping', 'volume', [{ value: 'ml', label: 'mL' }, { value: 'oz', label: 'oz' }], (v) => v as Preferences['volume'], same)}
         {row('Weight', 'weight', [{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb and oz' }], (v) => v as Preferences['weight'], same)}
         {row('Length', 'length', [{ value: 'cm', label: 'cm' }, { value: 'in', label: 'in' }], (v) => v as Preferences['length'], same)}
       </View>

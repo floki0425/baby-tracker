@@ -7,7 +7,7 @@ const halfOz = (ml: number, round: (n: number) => number) => round(mlToOz(ml) * 
 /** An amount stepper that keeps millilitres but steps in the parent's unit: ml as given, or 0.5 oz. */
 export function VolumeStepper({ label, ml, step, min, max, onChange }: { label: string; ml: number; step: number; min: number; max: number; onChange: (ml: number) => void }) {
   const { units } = useFormat();
-  if (units.volume === 'ml') return <Stepper label={label} value={ml} unit="ml" step={step} min={min} max={max} onChange={onChange} />;
+  if (units.volume === 'ml') return <Stepper label={label} value={ml} unit="mL" step={step} min={min} max={max} onChange={onChange} />;
   return (
     <Stepper
       label={label}
