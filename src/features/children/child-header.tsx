@@ -27,7 +27,7 @@ export function ChildHeader({ compact = false }: { compact?: boolean }) {
   if (!compact) {
     const card = (
       <>
-        <ChildAvatar child={child} size={48} />
+        <ChildAvatar child={child} size={48} invite />
         <View style={styles.cardText}>
           <ThemedText type="headline" numberOfLines={1}>
             {child.name}
