@@ -7,8 +7,8 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 /** Web preview only: the iPhone app uses the native tab bar in app-tabs.tsx. */
 export default function AppTabs() {
   return (
-    <Tabs>
-      <TabSlot style={{ height: '100%' }} />
+    <Tabs style={styles.root}>
+      <TabSlot style={styles.slot} />
       <TabList asChild>
         <View style={styles.bar}>
           <TabTrigger name="index" href="/" asChild>
@@ -41,10 +41,10 @@ function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
 }
 
 const styles = StyleSheet.create({
+  // Below the screens, not over them, so the last row of a list can scroll clear.
+  root: { flex: 1 },
+  slot: { flex: 1 },
   bar: {
-    position: 'absolute',
-    bottom: 0,
-    width: '100%',
     flexDirection: 'row',
     justifyContent: 'center',
     gap: Spacing[8],

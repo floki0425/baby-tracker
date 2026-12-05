@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing[12],
-    paddingHorizontal: Spacing[16],
+    paddingHorizontal: Spacing[20],
     paddingVertical: Spacing[8],
   },
   time: { width: 64 },

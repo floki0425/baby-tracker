@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { Radius, Spacing } from '@/constants/theme';
+import { Icon } from '@/components/ui/icon';
+import { Radius, Size, Spacing } from '@/constants/theme';
 import { useSession } from '@/features/account/auth';
 import { shareCsv } from '@/features/export/export';
 import {
   createAndShareInvite,
+  initials,
   leaveHousehold,
   pendingInvite,
   removeMember,
@@ -98,21 +100,28 @@ export function Caregivers() {
       { text: 'Leave', style: 'destructive', onPress: () => act(() => leaveHousehold(db), "Couldn't leave the family") },
     ]);
 
-  const row = (m: Member, you: boolean) => (
-    <View key={m.id} accessible accessibilityLabel={`${m.displayName}, ${ROLE_LABELS[m.role]}${you ? ', you' : ''}`}>
-      <ThemedText type="headline">
-        {m.displayName}
-        {you ? ' (you)' : ''}
+  // The board's People list: initials, name, and the role on the right.
+  const person = (key: string, name: string, role: string, you: boolean) => (
+    <View key={key} style={styles.person} accessible accessibilityLabel={`${name}, ${role}${you ? ', you' : ''}`}>
+      <View style={[styles.initials, { backgroundColor: theme.selected }]}>
+        <ThemedText type="subhead" style={styles.bold}>
+          {initials(name) || 'Y'}
+        </ThemedText>
+      </View>
+      <ThemedText type="headline" style={styles.grow} numberOfLines={1}>
+        {name}
+        {you && name !== 'You' ? ' (you)' : ''}
       </ThemedText>
       <ThemedText type="subhead" themeColor="textSecondary">
-        {ROLE_LABELS[m.role]}
+        {role}
       </ThemedText>
     </View>
   );
+  const row = (m: Member, you: boolean) => person(m.id, m.displayName, ROLE_LABELS[m.role], you);
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>
-      {me ? row(me, true) : <ThemedText type="body">You</ThemedText>}
+      {me ? row(me, true) : person('you', 'You', isOwner ? ROLE_LABELS.owner : '', true)}
       {others.map((m) => (
         <View key={m.id} style={styles.member}>
           {row(m, false)}
@@ -136,7 +145,21 @@ export function Caregivers() {
             </View>
           </View>
         ) : (
-          <Button label="Invite caregiver" variant="secondary" disabled={busy} onPress={invitePress} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Invite someone"
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={invitePress}
+            style={({ pressed }) => [styles.person, styles.invite, pressed && { opacity: 0.6 }]}>
+            <View style={[styles.initials, { backgroundColor: theme.selected }]}>
+              <Icon name="plus" size={18} color="link" />
+            </View>
+            <ThemedText type="headline" themeColor="link" style={styles.grow}>
+              Invite someone
+            </ThemedText>
+            <Icon name="caretRight" size={16} color="textSecondary" />
+          </Pressable>
         ))}
 
       {session && me && me.role !== 'owner' && <Button label="Leave family" variant="text" disabled={busy} onPress={leave} />}
@@ -148,5 +171,10 @@ export function Caregivers() {
 const styles = StyleSheet.create({
   card: { padding: Spacing[16], borderRadius: Radius.lg, borderWidth: 1, gap: Spacing[12] },
   member: { gap: Spacing[4] },
+  person: { flexDirection: 'row', alignItems: 'center', gap: Spacing[12] },
+  invite: { minHeight: Size.touchMin },
+  initials: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  bold: { fontWeight: '600' },
+  grow: { flex: 1 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[8] },
 });

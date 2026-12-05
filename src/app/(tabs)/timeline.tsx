@@ -187,12 +187,12 @@ export default function TimelineScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { paddingBottom: Spacing[64] },
-  header: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], gap: Spacing[12] },
+  header: { paddingHorizontal: Spacing[20], paddingTop: Spacing[8], gap: Spacing[12] },
   topRow: { flexDirection: 'row', alignItems: 'center' },
   grow: { flex: 1 },
   iconButton: { width: Size.touchMin, height: Size.touchMin, alignItems: 'center', justifyContent: 'center' },
   jumped: { flexDirection: 'row' },
   filters: { gap: Spacing[8], paddingBottom: Spacing[8] },
-  dayHeader: { paddingHorizontal: Spacing[16], paddingTop: Spacing[16], paddingBottom: Spacing[8], borderBottomWidth: StyleSheet.hairlineWidth },
-  empty: { paddingHorizontal: Spacing[16], paddingVertical: Spacing[16] },
+  dayHeader: { paddingHorizontal: Spacing[20], paddingTop: Spacing[16], paddingBottom: Spacing[8], borderBottomWidth: StyleSheet.hairlineWidth },
+  empty: { paddingHorizontal: Spacing[20], paddingVertical: Spacing[16] },
 });

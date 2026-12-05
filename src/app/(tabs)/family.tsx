@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { Radius, Size, Spacing } from '@/constants/theme';
 import { MAX_CHILDREN } from '@/db/repositories/children';
 import { useSession } from '@/features/account/auth';
@@ -11,8 +12,10 @@ import { ChildAvatar } from '@/features/children/child-avatar';
 import { useChildren } from '@/features/children/use-children';
 import { Caregivers } from '@/features/household/caregivers';
 import { usePermissions } from '@/features/household/use-permissions';
+import { useNow } from '@/hooks/use-now';
 import { useTheme } from '@/hooks/use-theme';
-import { ageLabel, toDateKey } from '@/lib/time';
+import { agoLabel, ageLabel, toDateKey } from '@/lib/time';
+import { useSyncStatus } from '@/sync/engine';
 
 export default function FamilyScreen() {
   const theme = useTheme();
@@ -20,6 +23,18 @@ export default function FamilyScreen() {
   const children = useChildren() ?? [];
   const session = useSession();
   const today = toDateKey(new Date());
+  const sync = useSyncStatus();
+  const now = useNow();
+  // A status, as on the board ("Last synced 2 min ago"), rather than a pitch; Account explains the rest.
+  const backup = !session
+    ? { title: 'Not backed up', detail: 'Logs are only on this phone. Sign in to back up and share.' }
+    : sync.state === 'error'
+      ? { title: "Couldn't back up just now", detail: 'BabyTrack will try again.' }
+      : sync.state === 'syncing'
+        ? { title: 'Backing up…', detail: session.user.email ?? 'With your Apple ID' }
+        : sync.lastSyncedAt
+          ? { title: 'Backed up', detail: `Last synced ${agoLabel(sync.lastSyncedAt, now).toLowerCase()}` }
+          : { title: 'Waiting to back up', detail: session.user.email ?? 'With your Apple ID' };
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
@@ -47,11 +62,7 @@ export default function FamilyScreen() {
                     {age}
                   </ThemedText>
                 </View>
-                {fullAccess && (
-                  <ThemedText type="body" themeColor="textSecondary">
-                    Edit
-                  </ThemedText>
-                )}
+                {fullAccess && <Icon name="caretRight" size={16} color="textSecondary" />}
               </Pressable>
             );
           })}
@@ -63,18 +74,19 @@ export default function FamilyScreen() {
         <ThemedText type="headline">Caregivers</ThemedText>
         <Caregivers />
 
-        <ThemedText type="headline">Account</ThemedText>
+        <ThemedText type="headline">Backup and sync</ThemedText>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={session ? `Account: signed in as ${session.user.email ?? 'your Apple ID'}` : 'Back up and share with your partner'}
+          accessibilityLabel={`${backup.title}. ${backup.detail}. Open account`}
           onPress={() => router.push('/account')}
           style={({ pressed }) => [styles.list, styles.row, { backgroundColor: pressed ? theme.selected : theme.card, borderColor: theme.border }]}>
           <View style={styles.rowText}>
-            <ThemedText type="headline">{session ? 'Signed in' : 'Back up and share with your partner'}</ThemedText>
+            <ThemedText type="headline">{backup.title}</ThemedText>
             <ThemedText type="subhead" themeColor="textSecondary">
-              {session ? (session.user.email ?? 'With your Apple ID') : 'Sign in with Apple or email'}
+              {backup.detail}
             </ThemedText>
           </View>
+          {session && sync.state === 'ok' ? <Icon name="check" size={20} color="diaper" /> : <Icon name="caretRight" size={16} color="textSecondary" />}
         </Pressable>
 
         <ThemedText type="headline">Settings</ThemedText>
@@ -89,6 +101,7 @@ export default function FamilyScreen() {
               For this phone only
             </ThemedText>
           </View>
+          <Icon name="caretRight" size={16} color="textSecondary" />
         </Pressable>
 
       </ScrollView>
@@ -98,7 +111,7 @@ export default function FamilyScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { paddingHorizontal: Spacing[16], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[12] },
+  content: { paddingHorizontal: Spacing[20], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[12] },
   list: { borderRadius: Radius.lg, borderWidth: 1, overflow: 'hidden' },
   row: { minHeight: Size.input + Spacing[16], flexDirection: 'row', alignItems: 'center', gap: Spacing[12], padding: Spacing[12] },
   rowText: { flex: 1 },
