@@ -2,10 +2,11 @@ import type { Tracker } from '@/components/ui/tracker-badge';
 import type { Child, EpochMs } from '@/db/types';
 import { monthsOld } from '@/lib/time';
 
-// Today's adaptive layout (UX step 3 and step 5, PRD J6): age only reorders, nothing disappears,
-// and a parent's own choice always wins over the automatic one.
+// Today's adaptive layout (UX step 3 and step 5, PRD J6): age reorders and picks the buttons, but nothing
+// becomes unreachable (everything stays in More, Trackers and Settings), and a parent's own choice always wins.
+// Decided 2026-12-06: under 6 months, Meal and Potty leave Today's buttons for newborn logs.
 
-export type QuickLog = 'feed' | 'diaper' | 'sleep' | 'pump' | 'growth' | 'meal' | 'potty' | 'routine';
+export type QuickLog = 'feed' | 'diaper' | 'sleep' | 'pump' | 'growth' | 'milestone' | 'vaccination' | 'meal' | 'potty' | 'routine';
 
 export const QUICK_LOGS: Record<QuickLog, { label: string; tracker: Tracker; href: string }> = {
   feed: { label: 'Feed', tracker: 'feed', href: '/log/feed' },
@@ -13,6 +14,8 @@ export const QUICK_LOGS: Record<QuickLog, { label: string; tracker: Tracker; hre
   sleep: { label: 'Sleep', tracker: 'sleep', href: '/log/sleep' },
   pump: { label: 'Pump', tracker: 'pump', href: '/log/pump' },
   growth: { label: 'Growth', tracker: 'growth', href: '/log/growth' },
+  milestone: { label: 'Milestone', tracker: 'milestone', href: '/log/milestone' },
+  vaccination: { label: 'Vaccine', tracker: 'health', href: '/log/vaccination' },
   meal: { label: 'Meal', tracker: 'meal', href: '/log/meal' },
   potty: { label: 'Potty', tracker: 'potty', href: '/log/potty' },
   routine: { label: 'Routine', tracker: 'routine', href: '/routine' },
@@ -42,10 +45,14 @@ function firstRow(child: Pick<Child, 'birthDate' | 'feedingType'>, layout: Child
   return child.feedingType === 'bottle' ? ['feed', 'diaper', 'sleep', 'growth'] : ['feed', 'diaper', 'sleep', 'pump'];
 }
 
-/** The age-based buttons: the first row, then the second row filled in this order (the board's Meal, Potty, Growth). */
+/** The age-based buttons: the first row, then the second row filled in this order (from 6 months, the board's Meal, Potty, Growth). */
 export function defaultButtons(child: Pick<Child, 'birthDate' | 'feedingType'>, layout: ChildLayout, today: string): QuickLog[] {
   const first = firstRow(child, layout, today);
-  const fill: QuickLog[] = layout.toddler ? ['routine', 'growth', 'feed', 'pump'] : ['pump', 'meal', 'potty', 'growth', 'routine'];
+  const fill: QuickLog[] = layout.toddler
+    ? ['routine', 'growth', 'feed', 'pump']
+    : monthsOld(child.birthDate, today) < 6
+      ? ['pump', 'growth', 'milestone', 'vaccination']
+      : ['pump', 'meal', 'potty', 'growth', 'routine'];
   return [...first, ...fill.filter((l) => !first.includes(l))].slice(0, MAX_BUTTONS);
 }
 

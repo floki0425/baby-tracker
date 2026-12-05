@@ -16,8 +16,9 @@ const older = { birthDate: '2026-05-15', feedingType: 'both' as const }; // 6 mo
 const one = { birthDate: '2025-12-01', feedingType: 'both' as const }; // 12 months today
 
 test('buttons follow age and feeding, and the parent own choice wins', () => {
-  expect(defaultButtons(baby, {}, today)).toEqual(['feed', 'diaper', 'sleep', 'pump', 'meal', 'potty', 'growth']);
-  expect(defaultButtons({ ...baby, feedingType: 'bottle' }, {}, today)).toEqual(['feed', 'diaper', 'sleep', 'growth', 'pump', 'meal', 'potty']);
+  // Under 6 months: no Meal or Potty button; they stay reachable in More, Trackers and Settings.
+  expect(defaultButtons(baby, {}, today)).toEqual(['feed', 'diaper', 'sleep', 'pump', 'growth', 'milestone', 'vaccination']);
+  expect(defaultButtons({ ...baby, feedingType: 'bottle' }, {}, today)).toEqual(['feed', 'diaper', 'sleep', 'growth', 'pump', 'milestone', 'vaccination']);
   expect(defaultButtons(older, { meal: true }, today)).toEqual(['feed', 'diaper', 'sleep', 'meal', 'pump', 'potty', 'growth']);
   expect(defaultButtons(older, { meal: false }, today)).toEqual(['feed', 'diaper', 'sleep', 'pump', 'meal', 'potty', 'growth']);
   expect(defaultButtons(one, { toddler: true }, today)).toEqual(['meal', 'diaper', 'sleep', 'potty', 'routine', 'growth', 'feed']);
