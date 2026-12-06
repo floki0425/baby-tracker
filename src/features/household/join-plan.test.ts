@@ -66,5 +66,6 @@ test('invite codes are cleaned and server refusals are worded', () => {
   expect(isInviteCode('ab3k9q')).toBe(true);
   expect(isInviteCode('ab3k9')).toBe(false);
   expect(inviteError('BT_INVITE_EXPIRED: this invite has expired')).toMatch(/expired/);
+  expect(inviteError('BT_INVITE_TOO_MANY: too many wrong codes')).toMatch(/an hour/);
   expect(inviteError('fetch failed')).toMatch(/connection/);
 });

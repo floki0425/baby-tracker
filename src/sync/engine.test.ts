@@ -14,8 +14,8 @@ type Row = Record<string, unknown>;
 const mockServer = {
   household: null as string | null,
   rows: {} as Record<string, Row[]>,
-  // Mirrors the server's triggers in their firing order: protect_membership() refuses a role
-  // change, then keep_newest() ignores an edit older than the stored row.
+  // Mirrors the server's triggers in their firing order: protect_membership() and protect_owner()
+  // refuse a role or owner change, then keep_newest() ignores an edit older than the stored row.
   client: {
     auth: { getSession: async () => ({ data: { session: { user: { id: 'user-1' } } } }) },
     rpc: async (name: string) => (name === 'my_household' ? { data: mockServer.household, error: null } : { data: null, error: null }),
@@ -34,6 +34,8 @@ const mockServer = {
             const found = rows.find((x) => x.id === id);
             if (table === 'household_members' && found && 'role' in r && found.role !== r.role)
               return done({ error: { code: 'P0001', message: 'membership can only change through household functions' } });
+            if (table === 'households' && found && 'owner_member_id' in r && found.owner_member_id !== r.owner_member_id)
+              return done({ error: { code: 'P0001', message: 'ownership can only change through household functions' } });
             if (found && Number(r.updated_at) >= Number(found.updated_at)) Object.assign(found, r);
             return done({ error: null });
           },
@@ -131,4 +133,19 @@ test('F10: a stale role waiting to upload does not stop sync', async () => {
   await syncNow(db);
 
   expect(await db.getFirstAsync('SELECT role FROM household_members WHERE id = ?', ['rosa'])).toEqual({ role: 'viewer' });
+});
+
+// F10, households: ownership moved on the server while this phone's household row waited to upload.
+test('a stale owner waiting to upload does not stop sync', async () => {
+  const db = testDb();
+  await migrate(db);
+  await db.runAsync("INSERT INTO households (id, owner_member_id, updated_at, updated_by, dirty) VALUES ('hh', 'maya', 5, 'maya', 1)");
+  await db.runAsync("INSERT INTO household_members (id, household_id, user_id, display_name, role, updated_at, updated_by, dirty) VALUES ('maya', 'hh', 'user-1', 'Maya', 'coparent', 1, 'maya', 0)");
+  await db.runAsync("INSERT INTO sync_state (key, value) VALUES ('user_id', 'user-1'), ('household_id', 'hh')");
+  mockServer.household = 'hh';
+  mockServer.rows.households = [{ id: 'hh', owner_member_id: 'rosa', updated_at: 10, updated_by: 'maya', deleted_at: null, server_updated_at: 't1' }];
+
+  await syncNow(db);
+
+  expect(await db.getFirstAsync('SELECT owner_member_id FROM households WHERE id = ?', ['hh'])).toEqual({ owner_member_id: 'rosa' });
 });

@@ -139,6 +139,7 @@ export interface InvitePreview {
 
 export async function previewInvite(code: string): Promise<InvitePreview> {
   const p = await rpc<{
+    error?: string; // a wrong or expired code, reported without raising so the server can count it
     household_id: string;
     owner_member_id: string;
     inviter: string;
@@ -147,6 +148,7 @@ export async function previewInvite(code: string): Promise<InvitePreview> {
     role?: InviteRole;
     children: { id: string; name: string }[];
   }>('invite_preview', { code: cleanInviteCode(code) });
+  if (p.error) throw new Error(p.error);
   return {
     householdId: p.household_id,
     ownerMemberId: p.owner_member_id,
@@ -171,7 +173,8 @@ export async function joinHousehold(
   try {
     await whenIdle();
     const member = randomUUID();
-    const household = await rpc<string>('accept_invite', { code: cleanInviteCode(args.code), p_member: member, p_display_name: args.displayName });
+    const household = await rpc<string | null>('accept_invite', { code: cleanInviteCode(args.code), p_member: member, p_display_name: args.displayName });
+    if (!household) throw new Error('BT_INVITE_EXPIRED'); // previewed a moment ago, so expired or used since
     const now = Date.now();
     const moved = rehome(
       {

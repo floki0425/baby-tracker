@@ -140,10 +140,11 @@ async function push(db: SQLiteDatabase) {
       if (table === 'households' || table === 'household_members') {
         // These exist from create_household(); an upsert would also need an insert right, which RLS withholds.
         for (const r of up) {
-          // Role, account link and removal change only through household functions; a stale copy sent
-          // here would make the server refuse the push, and every later sync with it (audit F10).
+          // Role, account link, removal and ownership change only through household functions; a stale
+          // copy sent here would make the server refuse the push, and every later sync with it (audit F10).
           const { role: _role, user_id: _user, deleted_at: _removed, ...member } = r;
-          const { error } = await client().from(table).update(table === 'household_members' ? member : r).eq('id', r.id as string);
+          const { owner_member_id: _owner, ...household } = r;
+          const { error } = await client().from(table).update(table === 'household_members' ? member : household).eq('id', r.id as string);
           if (error) throw error;
         }
       } else {

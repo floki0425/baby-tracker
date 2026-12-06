@@ -93,6 +93,7 @@ export function rehome(data: LocalData, choices: Record<Id, ChildChoice>, ctx: {
 export function inviteError(message: string): string {
   if (message.includes('BT_INVITE_INVALID')) return "That code doesn't match an invite. Check it and try again.";
   if (message.includes('BT_INVITE_EXPIRED')) return 'This invite has expired or was already used. Ask for a new one.';
+  if (message.includes('BT_INVITE_TOO_MANY')) return "Too many codes that didn't match. Try again in an hour.";
   if (message.includes('BT_OWN_INVITE')) return 'This is your own invite. Share it with your partner.';
   if (message.includes('BT_HOUSEHOLD_FULL')) return 'This family has no caregiver slots left.';
   if (message.includes('BT_HAS_HOUSEHOLD')) return 'You share another family with someone. Leave it first, from Family.';
