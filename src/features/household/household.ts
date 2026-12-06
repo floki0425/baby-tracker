@@ -134,7 +134,7 @@ export interface InvitePreview {
   own: boolean;
   full: boolean;
   role: InviteRole;
-  children: { id: string; name: string; birthDate: string }[];
+  children: { id: string; name: string }[];
 }
 
 export async function previewInvite(code: string): Promise<InvitePreview> {
@@ -145,7 +145,7 @@ export async function previewInvite(code: string): Promise<InvitePreview> {
     own: boolean;
     full: boolean;
     role?: InviteRole;
-    children: { id: string; name: string; birth_date: string }[];
+    children: { id: string; name: string }[];
   }>('invite_preview', { code: cleanInviteCode(code) });
   return {
     householdId: p.household_id,
@@ -154,7 +154,7 @@ export async function previewInvite(code: string): Promise<InvitePreview> {
     own: p.own,
     full: p.full,
     role: p.role ?? 'coparent',
-    children: p.children.map((c) => ({ id: c.id, name: c.name, birthDate: c.birth_date })),
+    children: p.children.map((c) => ({ id: c.id, name: c.name })),
   };
 }
 
