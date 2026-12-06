@@ -66,7 +66,8 @@ export function DayBars<T extends { key: string; label: string }>({
             <ThemedText
               type="caption"
               themeColor="textSecondary"
-              numberOfLines={1}
+              // Not when compact: on web one line caps the label at its ~9px column, so "23" read "2…".
+              numberOfLines={compact ? undefined : 1}
               maxFontSizeMultiplier={1.3}
               style={compact && styles.compactLabel}>
               {!compact || (days.length - 1 - i) % 7 === 0 ? d.label : ' '}
