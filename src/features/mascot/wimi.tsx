@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { useIsFocused } from 'expo-router';
+import { useRootNavigationState, useRoute } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable } from 'react-native';
 import Animated, {
@@ -45,11 +45,27 @@ function useReduceMotion() {
 }
 
 /**
+ * Whether this screen is the one on top: the deepest focused route of the whole navigation tree.
+ * Not `useIsFocused`: inside iOS NativeTabs its focus event never reaches the Today tab, so it stays false.
+ */
+function useOnTop() {
+  const { key } = useRoute();
+  let state: ReturnType<typeof useRootNavigationState> | undefined = useRootNavigationState();
+  let top: string | undefined;
+  while (state?.routes?.length) {
+    const route = state.routes[state.index ?? 0];
+    top = route?.key;
+    state = route?.state as typeof state;
+  }
+  return top === key;
+}
+
+/**
  * The BabyTrack mascot on a screen. Floats and breathes for a short while, bounces when tapped, and stays
  * still with Reduce Motion, when its screen loses focus, or with `still`. Decorative: hidden from VoiceOver.
  */
 export function Wimi({ mood = 'happy', size = 64, still = false }: { mood?: WimiMood; size?: number; still?: boolean }) {
-  const focused = useIsFocused();
+  const focused = useOnTop();
   return <WimiView mood={mood} size={size} still={still || !focused} idle />;
 }
 
@@ -88,7 +104,7 @@ function WimiView({ mood, size, still, idle }: { mood: WimiMood; size: number; s
   }, []);
 
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: -3 * breath.get() }, { scale: (1 + 0.02 * breath.get()) * bounce.get() }],
+    transform: [{ translateY: -6 * breath.get() }, { scale: (1 + 0.04 * breath.get()) * bounce.get() }],
   }));
 
   function onPress() {
