@@ -59,7 +59,8 @@ function useRecordSave<T extends RecordType>(type: T, child: Child, existing: Re
       after?.();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       router.back();
-      if (undo) showUndo(`${RECORD_TITLES[type].log} logged for ${child.name}`, undo);
+      // A new milestone is worth celebrating; an edit to one is not.
+      if (undo) showUndo(`${RECORD_TITLES[type].log} logged for ${child.name}`, undo, type === 'milestone' && !existing ? 'celebrating' : 'happy');
     } catch {
       setSaving(false);
       Alert.alert("Couldn't save", 'Please try again.');

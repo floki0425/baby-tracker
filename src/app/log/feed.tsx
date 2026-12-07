@@ -10,6 +10,7 @@ import { Chip } from '@/components/ui/chip';
 import { DateTimeField } from '@/components/ui/date-time-field';
 import { TextField } from '@/components/ui/text-field';
 import { Segmented } from '@/components/ui/segmented';
+import { Wimi } from '@/features/mascot/wimi';
 import { resolveLogTime, TimeChip, TimeChoices, type LogTime } from '@/components/ui/time-chip';
 import { VolumeStepper } from '@/components/ui/volume-stepper';
 import { useUndoToast } from '@/components/undo-toast';
@@ -67,6 +68,7 @@ export default function FeedSheet() {
   return (
     <ScrollView style={{ backgroundColor: theme.sheet }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.header}>
+        <Wimi mood="feeding" size={36} />
         <ThemedText type="title2" accessibilityRole="header" style={styles.title}>
           Feed for {mode === 'bottle' ? forBottle.names : child.name}
         </ThemedText>

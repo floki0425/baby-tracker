@@ -12,6 +12,7 @@ import { lastEntry } from '@/db/repositories/entries';
 import type { Entry, EntryType } from '@/db/types';
 import { useLiveQuery } from '@/db/use-live-query';
 import { ChildHeader } from '@/features/children/child-header';
+import { Wimi } from '@/features/mascot/wimi';
 import { useChildren, useSelectedChild } from '@/features/children/use-children';
 import { StillGoingCard } from '@/features/logging/still-going-card';
 import { TimerCard } from '@/features/logging/timer-card';
@@ -89,13 +90,16 @@ export default function TodayScreen() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.canvas }]} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View>
-          <ThemedText type="titleLarge" accessibilityRole="header">
-            Today
-          </ThemedText>
-          <ThemedText type="headline" themeColor="textSecondary">
-            {new Date(now).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
-          </ThemedText>
+        <View style={styles.titleRow}>
+          <View style={styles.titleText}>
+            <ThemedText type="titleLarge" accessibilityRole="header">
+              Today
+            </ThemedText>
+            <ThemedText type="headline" themeColor="textSecondary">
+              {new Date(now).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
+            </ThemedText>
+          </View>
+          <Wimi />
         </View>
         <ChildHeader />
 
@@ -170,6 +174,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: Spacing[20], paddingTop: Spacing[8], paddingBottom: Spacing[32], gap: Spacing[20] },
   section: { gap: Spacing[12] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing[12] },
+  titleText: { flex: 1 },
   timer: { gap: Spacing[8] },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing[12] },

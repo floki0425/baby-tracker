@@ -16,6 +16,7 @@ import { updateSegments, type Breastfeed } from '@/features/logging/breastfeed';
 import { clockLabel, currentSide, isPaused, pause, resume, sideMs, switchSide } from '@/features/logging/breastfeed-timer';
 import { asTimer, discardTimer, timerElapsed, timerNoun, type Timer } from '@/features/logging/timers';
 import { useStopTimer } from '@/features/logging/use-stop-timer';
+import { Wimi } from '@/features/mascot/wimi';
 import { durationLabel } from '@/features/timeline/describe';
 import { useNow } from '@/hooks/use-now';
 import { usePermissions } from '@/features/household/use-permissions';
@@ -62,6 +63,7 @@ function RunningTimer({ timer, canChange }: { timer: Timer; canChange: boolean }
   return (
     <ScrollView contentContainerStyle={styles.running}>
       <View style={styles.top}>
+        {timer.type !== 'pump' && <Wimi mood={timer.type === 'sleep' ? 'sleepy' : 'feeding'} size={88} />}
         <ThemedText type="headline" themeColor="textSecondary">
           {child?.name} · {kind}
           {paused ? ' · Paused' : ''}
