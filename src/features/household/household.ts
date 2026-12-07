@@ -6,8 +6,7 @@ import { useLiveQuery } from '@/db/use-live-query';
 import { cleanInviteCode, rehome, type ChildChoice } from '@/features/household/join-plan';
 import type { InviteRole, Role } from '@/features/household/permissions';
 import { supabase } from '@/lib/supabase';
-import { getState, holdSync, setState, syncNow, whenIdle, wipeLocal } from '@/sync/engine';
-import { SYNCED_TABLES } from '@/sync/rows';
+import { getState, holdSync, replaceLocal, setState, syncNow, whenIdle, wipeLocal } from '@/sync/engine';
 
 function client() {
   if (!supabase) throw new Error('Accounts are not set up in this build.');
@@ -185,26 +184,11 @@ export async function joinHousehold(
       args.choices,
       { household, member, now, newId: randomUUID },
     );
-    // One transaction: if anything fails, this phone keeps its own logs exactly as they were.
-    await db.withTransactionAsync(async () => {
-      for (const table of [...SYNCED_TABLES].reverse()) await db.runAsync(`DELETE FROM ${table}`);
-      await db.runAsync('DELETE FROM sync_state');
-      // Placeholders until the first pull brings the real rows (updated_at 0, so the pull wins).
-      await db.runAsync('INSERT INTO households (id, owner_member_id, updated_at, updated_by, dirty) VALUES (?, ?, 0, ?, 0)', [
-        household, args.preview.ownerMemberId, args.preview.ownerMemberId,
-      ]);
-      await db.runAsync(
-        "INSERT INTO household_members (id, household_id, user_id, display_name, role, updated_at, updated_by, dirty) VALUES (?, ?, ?, ?, ?, 0, ?, 0)",
-        [member, household, args.userId, args.displayName.trim() || 'Caregiver', args.preview.role, member],
-      );
-      for (const [table, rows] of [['children', moved.children], ['entries', moved.entries], ['stash_items', moved.stash]] as const) {
-        for (const row of rows) {
-          const cols = Object.keys(row);
-          await db.runAsync(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => row[c] as string | number | null));
-        }
-      }
-      await db.runAsync('INSERT INTO sync_state (key, value) VALUES (?, ?), (?, ?)', ['user_id', args.userId, 'household_id', household]);
-    });
+    await replaceLocal(
+      db,
+      { household, owner: args.preview.ownerMemberId, member, userId: args.userId, displayName: args.displayName, role: args.preview.role },
+      moved,
+    );
   } finally {
     holdSync(false);
   }

@@ -1,7 +1,5 @@
-// Open audit findings in the sync engine (https://claude.ai/artifact/NHur8Gcz7vgiPddtH9jviM), each
-// written as the behaviour we want and marked test.failing: it passes while the bug is there and
-// fails once fixed, which is the cue to make it a plain test. The real engine runs on Node's
-// SQLite with the app's migrations; Supabase is a small in-memory stand-in.
+// Audit findings in the sync engine (https://claude.ai/artifact/NHur8Gcz7vgiPddtH9jviM). The real
+// engine runs on Node's SQLite with the app's migrations; Supabase is a small in-memory stand-in.
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { migrate } from '@/db/migrations';
@@ -22,7 +20,13 @@ const mockServer = {
     from: (table: string) => {
       const rows = (mockServer.rows[table] ??= []);
       const done = (v: unknown) => ({ then: (ok: (x: unknown) => void) => ok(v) });
-      const query = { select: () => query, eq: () => query, order: () => query, gt: () => query, range: () => done({ data: rows, error: null }) };
+      // Filters are ignored: each test keeps one household's rows on the stand-in server.
+      const query: Record<string, unknown> = {
+        select: () => query, eq: () => query, is: () => query, order: () => query, gt: () => query,
+        range: () => done({ data: rows, error: null }),
+        single: () => done({ data: rows[0] ?? null, error: null }),
+        then: (ok: (x: unknown) => void) => ok({ data: rows, error: null }),
+      };
       return {
         ...query,
         upsert: (up: Row | Row[]) => {
@@ -48,10 +52,13 @@ const mockServer = {
 /** expo-sqlite's async API over node:sqlite, enough for the engine and migrations. */
 // node:sqlite (Node 22.5+); typed here because the app has no Node type definitions.
 type Statement = { get: (...p: unknown[]) => unknown; all: (...p: unknown[]) => unknown[]; run: (...p: unknown[]) => unknown };
-const { DatabaseSync } = jest.requireActual<{ DatabaseSync: new (path: string) => { exec: (sql: string) => void; prepare: (sql: string) => Statement } }>('node:sqlite');
+const { DatabaseSync } = jest.requireActual<{
+  DatabaseSync: new (path: string, options?: { enableForeignKeyConstraints: boolean }) => { exec: (sql: string) => void; prepare: (sql: string) => Statement };
+}>('node:sqlite');
 
 function testDb(): SQLiteDatabase {
-  const d = new DatabaseSync(':memory:');
+  // Foreign keys off, as in expo-sqlite: a merged log points at the family's child before the pull brings it.
+  const d = new DatabaseSync(':memory:', { enableForeignKeyConstraints: false });
   const params = (p: unknown[] = []) => p;
   const db = {
     execAsync: async (sql: string) => d.exec(sql),
@@ -100,8 +107,7 @@ test("a new account uploads the phone's logs", async () => {
 });
 
 // F4: a guest logs on a new phone, then signs in to an account that already has a family elsewhere.
-// Today sync stops at 'conflict' for good: the guest's logs never upload and the family never arrives.
-test.failing("F4: a guest's logs reach the account's family after signing in", async () => {
+async function guestPhone() {
   const db = testDb();
   await migrate(db);
   await db.runAsync("INSERT INTO households (id, owner_member_id, updated_at, updated_by) VALUES ('guest-hh', 'guest-me', 1, 'guest-me')");
@@ -109,11 +115,48 @@ test.failing("F4: a guest's logs reach the account's family after signing in", a
   await db.runAsync("INSERT INTO children (id, household_id, name, birth_date, colour, updated_at, updated_by) VALUES ('guest-child', 'guest-hh', 'Ava', '2026-11-01', 'feed', 1, 'guest-me')");
   await db.runAsync(ENTRY_SQL, entry('guest-log', 'guest-hh', 'guest-child', 'guest-me'));
   await db.runAsync("INSERT INTO sync_state (key, value) VALUES ('user_id', 'user-1')"); // as linkMember leaves it
+  return db;
+}
+const family = (role: string, children: Row[] = []) => {
   mockServer.household = 'family-hh';
+  mockServer.rows.households = [{ id: 'family-hh', owner_member_id: 'family-me', updated_at: 5, updated_by: 'family-me', deleted_at: null, server_updated_at: 't1' }];
+  mockServer.rows.household_members = [
+    { id: 'family-me', household_id: 'family-hh', user_id: 'user-1', display_name: 'Maya', role, updated_at: 5, updated_by: 'family-me', deleted_at: null, server_updated_at: 't1' },
+  ];
+  mockServer.rows.children = children;
+};
+
+test("F4: a guest's logs move into the account's family after signing in", async () => {
+  const db = await guestPhone();
+  family('owner');
 
   await syncNow(db);
 
-  expect(mockServer.rows.entries?.map((e) => e.id)).toContain('guest-log');
+  const up = mockServer.rows.entries ?? [];
+  expect(up).toHaveLength(1);
+  expect(up[0]).toMatchObject({ household_id: 'family-hh', created_by: 'family-me' });
+  expect(mockServer.rows.children?.map((c) => c.name)).toEqual(['Ava']);
+  expect(await db.getFirstAsync("SELECT value FROM sync_state WHERE key = 'household_id'")).toEqual({ value: 'family-hh' });
+});
+
+test("F4: a guest's child with the family child's name merges into it", async () => {
+  const db = await guestPhone();
+  family('coparent', [{ id: 'family-ava', household_id: 'family-hh', name: 'Ava', birth_date: '2026-11-01', colour: 'feed', updated_at: 5, updated_by: 'family-me', deleted_at: null, server_updated_at: 't1' }]);
+
+  await syncNow(db);
+
+  expect(mockServer.rows.children?.map((c) => c.id)).toEqual(['family-ava']);
+  expect(mockServer.rows.entries?.[0]).toMatchObject({ child_id: 'family-ava' });
+});
+
+test("F4: a view-only caregiver's guest logs stay on the phone, untouched", async () => {
+  const db = await guestPhone();
+  family('viewer');
+
+  await syncNow(db);
+
+  expect(mockServer.rows.entries ?? []).toEqual([]);
+  expect(await db.getFirstAsync('SELECT household_id FROM entries')).toEqual({ household_id: 'guest-hh' });
 });
 
 // F10 (fixed): the owner makes this caregiver view-only while their own row waits to upload with the

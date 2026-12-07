@@ -56,7 +56,7 @@ function SignedIn({ label }: { label: string }) {
 
   const line =
     status.state === 'conflict'
-      ? 'This account already has a family on another phone, and this phone has its own logs. Joining them comes in a coming update; nothing here has been changed.'
+      ? "This phone's logs can't move into this account's family: you can only view it, or it has no room for another child. Nothing here has been changed."
       : status.state === 'syncing'
         ? 'Backing up…'
         : status.state === 'error'

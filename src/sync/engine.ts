@@ -1,7 +1,9 @@
+import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { useSyncExternalStore } from 'react';
 
 import { ensureHousehold } from '@/db/repositories/children';
+import { defaultChoices, rehome, type ChildLite, type LocalData } from '@/features/household/join-plan';
 import { supabase } from '@/lib/supabase';
 import { fromServer, nextCursor, pullDecision, pullFrom, retryDelayMs, SYNCED_TABLES, toServer, type Row, type SyncedTable } from '@/sync/rows';
 
@@ -67,8 +69,8 @@ function client() {
 
 /**
  * Links this phone to the account's household. A new account uploads the phone's household; an
- * account whose household is elsewhere restores it here, but only onto a phone with no logs of its
- * own (joining with your own logs is item 15). Returns the household id, or 'conflict'.
+ * account whose household is elsewhere is restored here, and this phone's own logs move into it
+ * (bringIntoFamily). Returns the household id, or 'conflict'.
  */
 async function link(db: SQLiteDatabase, userId: string): Promise<string | 'conflict' | 'removed'> {
   const { data: serverHousehold, error } = await client().rpc('my_household');
@@ -91,13 +93,68 @@ async function link(db: SQLiteDatabase, userId: string): Promise<string | 'confl
     for (const table of SYNCED_TABLES) await db.runAsync(`UPDATE ${table} SET dirty = 1`); // first upload: everything
   } else if (serverHousehold !== householdId) {
     const own = await db.getFirstAsync<{ n: number }>('SELECT (SELECT COUNT(*) FROM children) + (SELECT COUNT(*) FROM entries) AS n');
-    if ((own?.n ?? 0) > 0) return 'conflict';
-    await wipeLocal(db);
+    if ((own?.n ?? 0) === 0) await wipeLocal(db);
+    else if (!(await bringIntoFamily(db, serverHousehold, userId))) return 'conflict';
   }
   const household = (serverHousehold as string | null) ?? householdId;
   await setState(db, 'user_id', userId);
   await setState(db, 'household_id', household);
   return household;
+}
+
+/**
+ * Audit F4: logs made on this phone before signing in move into the account's family, as joining
+ * by invite does (same-named children merge). Returns false, changing nothing, when some child's
+ * logs would be left behind: a view-only caregiver, or no room for another child.
+ */
+async function bringIntoFamily(db: SQLiteDatabase, household: string, userId: string): Promise<boolean> {
+  const [home, me, theirs] = await Promise.all([
+    client().from('households').select('owner_member_id').eq('id', household).single(),
+    client().from('household_members').select('id, display_name, role').eq('household_id', household).eq('user_id', userId).is('deleted_at', null).single(),
+    client().from('children').select('id, name').eq('household_id', household).is('deleted_at', null),
+  ]);
+  for (const r of [home, me, theirs]) if (r.error) throw r.error;
+  const owner = home.data!.owner_member_id; // single() errors when there is no row
+  const { id: member, display_name: displayName, role } = me.data!;
+  const mine = await db.getAllAsync<ChildLite>('SELECT id, name FROM children WHERE deleted_at IS NULL');
+  const choices = defaultChoices(mine, theirs.data as ChildLite[], role === 'owner' ? 'coparent' : role); // owners have full access too
+  if (Object.values(choices).some((c) => c.kind === 'leave')) return false;
+  const local = {
+    children: await db.getAllAsync<Row>('SELECT * FROM children'),
+    entries: await db.getAllAsync<Row>('SELECT * FROM entries'),
+    stash: await db.getAllAsync<Row>('SELECT * FROM stash_items'),
+  };
+  const moved = rehome(local, choices, { household, member, now: Date.now(), newId: randomUUID });
+  await replaceLocal(db, { household, owner, member, userId, displayName, role }, moved);
+  return true;
+}
+
+/**
+ * Swaps this phone's household for another one, in one transaction, so a failure keeps the phone's
+ * logs exactly as they were. The household and this caregiver go in as placeholders (updated_at 0,
+ * so the next pull wins), then the logs moved across by rehome().
+ */
+export async function replaceLocal(
+  db: SQLiteDatabase,
+  to: { household: string; owner: string; member: string; userId: string; displayName: string; role: string },
+  moved: LocalData,
+) {
+  await db.withTransactionAsync(async () => {
+    for (const table of [...SYNCED_TABLES].reverse()) await db.runAsync(`DELETE FROM ${table}`);
+    await db.runAsync('DELETE FROM sync_state');
+    await db.runAsync('INSERT INTO households (id, owner_member_id, updated_at, updated_by, dirty) VALUES (?, ?, 0, ?, 0)', [to.household, to.owner, to.owner]);
+    await db.runAsync(
+      'INSERT INTO household_members (id, household_id, user_id, display_name, role, updated_at, updated_by, dirty) VALUES (?, ?, ?, ?, ?, 0, ?, 0)',
+      [to.member, to.household, to.userId, to.displayName.trim() || 'Caregiver', to.role, to.member],
+    );
+    for (const [table, rows] of [['children', moved.children], ['entries', moved.entries], ['stash_items', moved.stash]] as const) {
+      for (const row of rows) {
+        const cols = Object.keys(row);
+        await db.runAsync(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, cols.map((c) => row[c] as string | number | null));
+      }
+    }
+    await db.runAsync('INSERT INTO sync_state (key, value) VALUES (?, ?), (?, ?)', ['user_id', to.userId, 'household_id', to.household]);
+  });
 }
 
 const PERMISSION_DENIED = '42501';

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useCanGoBack } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { useChildren } from '@/features/children/use-children';
 /** First-run step and "Add child" from Family. */
 export default function AddChildScreen() {
   const db = useSQLiteContext();
-  const canCancel = router.canGoBack();
+  const canCancel = useCanGoBack();
   const first = useChildren()?.length === 0;
 
   return (
